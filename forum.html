@@ -1,12 +1,11 @@
-﻿﻿<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>校园论坛 · 福州鳌峰学校</title>
-<link rel="icon" href="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20fill='%230e2a45'/%3E%3Cpath%20d='M16%2025V9m0%200l-6%206m6-6l6%206'%20stroke='%23fff'%20stroke-width='2.5'%20fill='none'/%3E%3C/svg%3E">
+<link rel="icon" href="favicon.ico">
 <script>history.scrollRestoration = 'manual';</script>
-<script src="assets/app.js"></script>
 <style>
   :root {
     --ink: #16181d;
@@ -70,6 +69,11 @@
     font-size: 13px; color: var(--navy); font-weight: 600;
     max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
+  .nav-avatar {
+    width: 24px; height: 24px; flex: none; overflow: hidden;
+    border-radius: 50% !important; border: 1px solid var(--line); background: #fff;
+  }
+  .nav-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
   
   .btn {
@@ -210,9 +214,12 @@
 
   .pager {
     display: flex; align-items: center; justify-content: center; gap: 12px;
+    flex-wrap: wrap;
     padding: 16px; font-size: 13px; color: var(--muted);
     border-top: 1px solid var(--line);
   }
+  .pager .btn.small { min-width: 32px; padding: 5px 8px; }
+  .pager .pager-info { white-space: nowrap; letter-spacing: .5px; }
 
   .empty, .loading {
     padding: 56px 20px; text-align: center; color: var(--muted); font-size: 13px; letter-spacing: 1px;
@@ -378,13 +385,14 @@
 
 <header>
   <div class="nav">
-    <a class="logo" href="index.html">
-      <span class="logo-mark"><img src="1.webp" alt="福州鳌峰学校标志" decoding="async" width="28" height="28" onerror="this.remove()"></span>
+    <a class="logo" href="/">
+      <span class="logo-mark"><img src="1.webp" alt="福州鳌峰学校标志" decoding="async" width="28" height="28"></span>
       <span class="logo-text">福州鳌峰学校</span>
     </a>
     <div class="nav-links">
-      <a class="nav-link home-link" href="index.html">首页</a>
-      <a class="nav-link active" href="forum.html">校园论坛</a>
+      <a class="nav-link home-link" href="/">首页</a>
+      <a class="nav-link active" href="/forum.html">校园论坛</a>
+      <a class="nav-link" href="/profile.html">个人主页</a>
       <div class="nav-user" id="navUser"></div>
     </div>
   </div>
@@ -494,9 +502,6 @@
 
   function api(path, opts) {
     opts = opts || {};
-    if (location.protocol === 'file:') {
-      return Promise.reject(new Error('本地预览模式：/api 接口不可用，请通过服务器访问'));
-    }
     var init = {
       method: opts.method || 'GET',
       credentials: 'same-origin',
@@ -517,8 +522,11 @@
   function renderNav() {
     if (state.user) {
       navUser.innerHTML =
-        '<span class="who" title="' + esc(state.user.username) + '">' + esc(state.user.username) +
-        (state.user.role === 'admin' ? ' · 管理员' : '') + '</span>' +
+        (state.user.avatar
+          ? '<a class="nav-avatar" href="/profile.html" title="' + esc(state.user.username) + '"><img src="' + esc(state.user.avatar) + '" alt="头像"></a>'
+          : '') +
+        '<a class="who" href="/profile.html" title="' + esc(state.user.username) + '">' + esc(state.user.username) +
+        (state.user.banned ? ' · 已封禁' : '') + '</a>' +
         '<button class="btn ghost small" id="logoutBtn">退出</button>';
       document.getElementById('logoutBtn').addEventListener('click', logout);
     } else {
@@ -690,6 +698,7 @@
         '</div>' +
         '<div class="reply-head"><span>全部回复</span><span>' + t.reply_count + '</span></div>' +
         '<div id="replyList">' + renderReplies(data.replies) + '</div>' +
+        '<div id="replyPagerWrap">' + replyPagerHtml(page, data.rpSize || 50, data.total || 0) + '</div>' +
         (state.user
           ? (t.locked ? '' : '<div class="reply-form" id="replyForm" style="display:none">' +
               '<textarea id="replyText" maxlength="4000" placeholder="说说你的看法…"></textarea>' +
@@ -723,12 +732,17 @@
         submit.disabled = true;
         api('reply', { method: 'POST', body: { threadId: t.id, content: text } }).then(function () {
           toast('回复已发布');
-          setTimeout(function () { showThread(t.id, page); }, 300);
+          var rpSize = data.rpSize || 50;
+          var lastPage = Math.max(1, Math.ceil(((data.total || 0) + 1) / rpSize));
+          setTimeout(function () { showThread(t.id, lastPage); }, 300);
         }).catch(function (e) { submit.disabled = false; toast(e.message); });
       });
 
       var loginTipBtn = document.getElementById('loginTipBtn');
       if (loginTipBtn) loginTipBtn.addEventListener('click', function () { openAuth('login'); });
+
+      bindReplyPager(t.id, page);
+      if (page > 1) scrollToReplies();
 
       main.querySelectorAll('[data-del]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -754,6 +768,50 @@
       main.innerHTML = '<div class="empty"><strong>打开失败</strong>' + esc(e.message) +
         '<div style="margin-top:14px"><a class="btn ghost small" href="#/">返回论坛</a></div></div>';
     });
+  }
+
+  function replyPagerHtml(page, size, total) {
+    var pages = Math.max(1, Math.ceil(total / size));
+    if (pages <= 1) return '';
+    var html = '<div class="pager" id="replyPager">';
+    html += '<button class="btn ghost small" data-rpage="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + '>上一页</button>';
+    var start = Math.max(1, page - 2);
+    var end = Math.min(pages, start + 4);
+    start = Math.max(1, end - 4);
+    if (start > 1) {
+      html += '<button class="btn ghost small" data-rpage="1">1</button>';
+      if (start > 2) html += '<span>…</span>';
+    }
+    for (var p = start; p <= end; p++) {
+      html += '<button class="btn' + (p === page ? '' : ' ghost') + ' small" data-rpage="' + p + '"' +
+        (p === page ? ' disabled' : '') + '>' + p + '</button>';
+    }
+    if (end < pages) {
+      if (end < pages - 1) html += '<span>…</span>';
+      html += '<button class="btn ghost small" data-rpage="' + pages + '">' + pages + '</button>';
+    }
+    html += '<button class="btn ghost small" data-rpage="' + (page + 1) + '"' + (page >= pages ? ' disabled' : '') + '>下一页</button>';
+    html += '<span class="pager-info">第 ' + page + ' / ' + pages + ' 页 · 共 ' + total + ' 条</span>';
+    return html + '</div>';
+  }
+
+  function bindReplyPager(threadId, page) {
+    var wrap = document.getElementById('replyPagerWrap');
+    if (!wrap) return;
+    wrap.querySelectorAll('[data-rpage]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var p = parseInt(b.dataset.rpage, 10);
+        if (!p || p === page || b.disabled) return;
+        showThread(threadId, p);
+      });
+    });
+  }
+
+  function scrollToReplies() {
+    var rl = document.getElementById('replyList');
+    if (!rl) return;
+    var top = rl.getBoundingClientRect().top + window.pageYOffset - 70;
+    window.scrollTo({ top: top > 0 ? top : 0, behavior: 'smooth' });
   }
 
   function renderReplies(replies) {

@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人主页 · 福州鳌峰学校</title>
+<link rel="icon" href="favicon.ico">
+<style>
+  :root {
+    --ink: #16181d;
+    --navy: #0e2a45;
+    --blue: #1c4e7a;
+    --line: #dcdcd6;
+    --bg: #f0efe9;
+    --paper: #fffefb;
+    --muted: #6d7278;
+    --danger: #9c3a30;
+    --serif: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", serif;
+    --sans: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; border-radius: 0 !important; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { text-decoration: none; color: inherit; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  header {
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(240, 239, 233, 0.94);
+    border-bottom: 1px solid rgba(20, 28, 40, .08);
+    box-shadow: 0 1px 0 rgba(20, 28, 40, .05), 0 4px 16px rgba(20, 28, 40, .05);
+    backdrop-filter: blur(8px);
+  }
+  .nav { max-width: 1180px; margin: 0 auto; padding: 0 20px; height: 56px; display: flex; align-items: center; gap: 14px; }
+  .logo { display: flex; align-items: center; gap: 9px; color: var(--navy); font-size: 15px; font-weight: 600; letter-spacing: .5px; white-space: nowrap; }
+  .logo-mark { width: 28px; height: 28px; flex: none; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 50% !important; }
+  .logo-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .nav-links { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+  .nav-link { padding: 7px 10px; font-size: 13px; color: var(--muted); letter-spacing: .5px; white-space: nowrap; }
+  .nav-link:hover { color: var(--navy); }
+  .nav-link.active { color: var(--navy); font-weight: 600; box-shadow: inset 0 -2px 0 var(--navy); }
+  .nav-user { display: flex; align-items: center; gap: 8px; margin-left: 4px; }
+  .who { font-size: 13px; color: var(--navy); font-weight: 600; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; min-height: 40px; background: var(--navy); color: #fff; font-size: 14px; letter-spacing: .5px; border: 1px solid var(--navy); cursor: pointer; transition: background .2s ease, color .2s ease, border-color .2s ease; }
+  .btn:hover { background: var(--blue); border-color: var(--blue); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: var(--navy); border-color: var(--line); }
+  .btn.ghost:hover { background: var(--paper); border-color: var(--navy); }
+  .btn.small { padding: 5px 10px; min-height: 32px; font-size: 13px; }
+  .btn.danger { background: transparent; border-color: var(--line); color: var(--danger); }
+  .btn.danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .btn.wide { width: 100%; }
+
+  .masthead { background: var(--navy); color: #f2eee5; padding: 32px 20px 26px; }
+  .mast-inner { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; }
+  .mast-tag { font-size: 11px; letter-spacing: 3px; color: rgba(242, 238, 229, .5); margin-bottom: 8px; }
+  .mast-title { font-family: var(--serif); font-size: 25px; font-weight: 700; letter-spacing: 4px; color: #fff; line-height: 1.35; }
+  .mast-sub { margin-top: 7px; font-size: 13px; letter-spacing: 1px; color: rgba(242, 238, 229, .58); }
+
+  .shell { max-width: 1180px; margin: 0 auto; padding: 22px 20px 64px; }
+
+  .panel { background: var(--paper); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(20, 28, 40, .04); min-width: 0; }
+  .panel-head { padding: 13px 16px; border-bottom: 1px solid var(--line); font-family: var(--serif); font-size: 13px; font-weight: 700; letter-spacing: 3px; color: var(--navy); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+  .p-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .p-grid { grid-template-columns: minmax(0, 1fr); } }
+
+  /* 左侧名片 */
+  .profile-card { padding: 24px 20px; text-align: center; }
+  .avatar {
+    width: 82px; height: 82px; margin: 0 auto 14px;
+    background: var(--navy); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif); font-size: 32px; font-weight: 700; letter-spacing: 2px;
+    border-radius: 50% !important;
+    box-shadow: 0 8px 18px rgba(14, 42, 69, .18);
+  }
+  .avatar.has-img, .mini-avatar.has-img { background: transparent; overflow: hidden; padding: 0; }
+  .avatar img, .mini-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .avatar-edit {
+    display: block; margin: 0 auto 10px; padding: 2px 0;
+    border: none; border-bottom: 1px dashed var(--line); background: transparent;
+    color: var(--muted); font-size: 12px; letter-spacing: 1px; cursor: pointer;
+  }
+  .avatar-edit:hover { color: var(--navy); border-color: var(--navy); }
+  .p-name { font-family: var(--serif); font-size: 20px; font-weight: 700; letter-spacing: 1px; color: var(--navy); }
+  .p-role { margin-top: 6px; font-size: 12px; letter-spacing: 1px; color: var(--muted); }
+  .p-role .tag-admin { color: var(--danger); font-weight: 600; }
+  .p-bio { margin: 14px 0 4px; font-size: 13px; color: var(--muted); line-height: 1.8; white-space: pre-wrap; word-break: break-word; text-align: left; min-height: 24px; }
+  .p-bio.empty { color: #a9adaf; font-style: italic; }
+  .p-join { margin-top: 10px; font-size: 12px; color: #9aa0a4; letter-spacing: .5px; }
+  .p-stats { display: flex; margin: 18px 0 18px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .p-stats div { flex: 1; padding: 12px 0; text-align: center; }
+  .p-stats div + div { border-left: 1px solid var(--line); }
+  .p-stats b { display: block; font-family: var(--serif); font-size: 19px; color: var(--navy); line-height: 1.4; }
+  .p-stats span { font-size: 11px; letter-spacing: 2px; color: var(--muted); }
+  .p-actions { display: flex; flex-direction: column; gap: 8px; }
+  .p-note { margin-top: 12px; font-size: 12px; color: var(--muted); }
+
+  /* 标签页 */
+  .tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--line); background: #fbfaf6; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { padding: 13px 20px; font-size: 13px; letter-spacing: 1.5px; color: var(--muted); white-space: nowrap; border: none; background: transparent; cursor: pointer; border-bottom: 2px solid transparent; }
+  .tab:hover { color: var(--navy); }
+  .tab.active { color: var(--navy); font-weight: 600; border-bottom-color: var(--navy); background: var(--paper); }
+  .tab .count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-left: 5px; padding: 0 5px; background: var(--danger); color: #fff; font-size: 11px; line-height: 1; vertical-align: 1px; }
+  .tab .count[hidden] { display: none !important; }
+
+  .tab-body { min-height: 320px; }
+  .empty { padding: 48px 24px; text-align: center; color: var(--muted); font-size: 14px; }
+  .empty strong { display: block; font-family: var(--serif); font-size: 16px; color: var(--navy); letter-spacing: 1px; margin-bottom: 6px; }
+  .loading { padding: 40px 24px; text-align: center; color: var(--muted); font-size: 13px; letter-spacing: 1px; }
+
+  /* 帖子列表 */
+  .post-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 15px 18px; border-bottom: 1px solid var(--line); transition: background .15s ease; }
+  .post-row:hover { background: #faf9f4; }
+  .post-row:last-child { border-bottom: none; }
+  .post-title { font-size: 15px; color: var(--ink); line-height: 1.55; }
+  .post-meta { margin-top: 5px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px; }
+  .post-side { text-align: center; align-self: center; min-width: 46px; }
+  .post-side b { display: block; font-family: var(--serif); font-size: 16px; color: var(--navy); }
+  .post-side span { font-size: 11px; color: var(--muted); }
+  .pager { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 16px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+
+  /* 好友 */
+  .f-search { display: flex; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: #fbfaf6; }
+  .f-search input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); background: #fff; outline: none; font-size: 15px; }
+  .f-search input:focus { border-color: var(--navy); }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid var(--line); font-size: 12px; letter-spacing: 2px; color: var(--navy); font-weight: 600; }
+  .sec-head .num { color: var(--muted); font-weight: 400; letter-spacing: 0; }
+  .person { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+  .person:last-child { border-bottom: none; }
+  .mini-avatar { width: 38px; height: 38px; flex: none; border-radius: 50% !important; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 16px; font-weight: 700; }
+  .person-main { flex: 1; min-width: 0; }
+  .person-name { font-size: 14px; font-weight: 600; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .person-name em { font-style: normal; font-size: 11px; color: var(--danger); margin-left: 6px; font-weight: 400; }
+  .person-desc { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .person-ops { display: flex; gap: 6px; flex: none; }
+  .rel-tip { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+  /* 私聊 */
+  .dm-wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 460px; }
+  @media (max-width: 760px) { .dm-wrap { grid-template-columns: minmax(0, 1fr); } .dm-side { border-right: none !important; border-bottom: 1px solid var(--line); } }
+  .dm-side { border-right: 1px solid var(--line); background: #fbfaf6; max-height: 560px; overflow-y: auto; }
+  .dm-side-head { padding: 11px 14px; font-size: 12px; letter-spacing: 2px; color: var(--navy); border-bottom: 1px solid var(--line); }
+  .dm-item { display: flex; align-items: center; gap: 9px; padding: 10px 12px; cursor: pointer; border-bottom: 1px solid rgba(220, 220, 214, .6); }
+  .dm-item:hover { background: #f3f2ec; }
+  .dm-item.active { background: var(--navy); }
+  .dm-item.active .dm-name, .dm-item.active .dm-last { color: #fff; }
+  .dm-item.active .mini-avatar { background: rgba(255, 255, 255, .18); }
+  .dm-item-main { flex: 1; min-width: 0; }
+  .dm-name { font-size: 13px; font-weight: 600; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dm-last { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dm-badge { flex: none; min-width: 17px; height: 17px; padding: 0 5px; background: var(--danger); color: #fff; font-size: 11px; line-height: 17px; text-align: center; }
+  .dm-main { display: flex; flex-direction: column; min-height: 460px; }
+  .dm-top { padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--navy); font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .dm-top a { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .dm-top a:hover { color: var(--navy); }
+  .dm-msgs { flex: 1; padding: 16px 14px; overflow-y: auto; max-height: 400px; background: #f7f6f1; }
+  .msg-row { display: flex; margin-bottom: 12px; }
+  .msg-row.me { justify-content: flex-end; }
+  .bubble { max-width: 76%; padding: 9px 12px; background: #fff; border: 1px solid var(--line); font-size: 14px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .msg-row.me .bubble { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .msg-text { white-space: pre-wrap; word-break: break-word; }
+  .msg-img {
+    display: block; width: auto; max-width: 220px; max-height: 220px;
+    margin-bottom: 3px; cursor: zoom-in; border: 1px solid rgba(14, 42, 69, .12);
+  }
+  .msg-row.me .msg-img { border-color: rgba(255, 255, 255, .28); }
+  .msg-time { font-size: 10px; color: #a4a8ab; margin-top: 4px; text-align: right; }
+  .dm-img-btn { min-height: 42px; padding: 9px 12px; }
+  .img-preview { display: block; max-width: 100%; max-height: 62vh; margin: 0 auto; }
+  .dm-form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: #fff; align-items: flex-end; }
+  .dm-form textarea { flex: 1; min-height: 42px; max-height: 110px; padding: 9px 11px; border: 1px solid var(--line); outline: none; resize: none; font-size: 14px; line-height: 1.6; background: #fbfaf6; }
+  .dm-form textarea:focus { border-color: var(--navy); }
+  .dm-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; gap: 6px; padding: 40px 20px; text-align: center; }
+  .dm-empty strong { font-family: var(--serif); font-size: 16px; color: var(--navy); letter-spacing: 1px; }
+
+  /* 管理 */
+  .admin-search { display: flex; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: #fbfaf6; }
+  .admin-search input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); background: #fff; outline: none; font-size: 15px; }
+  .table-wrap { overflow-x: auto; }
+  table.adm { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
+  table.adm th { text-align: left; padding: 10px 12px; background: #f4f3ee; color: var(--navy); font-weight: 600; letter-spacing: 1px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.adm td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  table.adm tr.banned td { background: #fbf0ee; }
+  .adm-name { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--navy); white-space: nowrap; }
+  .badge { display: inline-block; padding: 1px 7px; font-size: 11px; border: 1px solid var(--line); color: var(--muted); letter-spacing: .5px; }
+  .badge.admin { color: var(--navy); border-color: var(--navy); }
+  .badge.banned { color: #fff; background: var(--danger); border-color: var(--danger); }
+  .badge.ok { color: #2f6b48; border-color: #b9cfc0; }
+  .ban-reason { display: block; font-size: 11px; color: var(--danger); margin-top: 2px; }
+
+  /* 弹窗 / 提示 */
+  .overlay { position: fixed; inset: 0; z-index: 90; background: rgba(14, 22, 30, .42); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .overlay[hidden] { display: none; }
+  .modal { width: 100%; max-width: 460px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(10, 20, 30, .22); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .modal-head h3 { font-family: var(--serif); font-size: 16px; letter-spacing: 2px; color: var(--navy); }
+  .modal-head .close { border: none; background: transparent; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; padding: 0 4px; }
+  .modal-body { padding: 18px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px; }
+  .field input, .field textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); background: #fbfaf6; outline: none; font-size: 15px; }
+  .field input:focus, .field textarea:focus { border-color: var(--navy); background: #fff; }
+  .field textarea { min-height: 92px; resize: vertical; line-height: 1.7; }
+  .modal-note { min-height: 20px; font-size: 12px; color: var(--danger); margin-bottom: 8px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 0 18px 18px; }
+
+  .toast { position: fixed; left: 50%; bottom: 34px; transform: translate(-50%, 16px); background: var(--navy); color: #fff; padding: 10px 20px; font-size: 13px; letter-spacing: 1px; opacity: 0; pointer-events: none; transition: opacity .22s ease, transform .22s ease; z-index: 120; max-width: 86vw; text-align: center; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .notice { padding: 16px 18px; border-left: 3px solid var(--danger); background: #fbf0ee; font-size: 13px; color: #7a2b24; line-height: 1.8; }
+  .notice strong { display: block; font-family: var(--serif); font-size: 15px; letter-spacing: 1px; margin-bottom: 4px; }
+
+  @media (max-width: 600px) {
+    .nav { padding: 0 12px; gap: 6px; height: 52px; }
+    .home-link { display: none; }
+    .logo-text { display: none; }
+    .nav-link { padding: 7px 8px; font-size: 12px; letter-spacing: 0; }
+    .nav-user { gap: 6px; margin-left: 2px; }
+    .who { max-width: 56px; font-size: 12px; }
+    .nav-user .btn.small { padding: 5px 9px; min-height: 30px; }
+    .masthead { padding: 26px 16px 22px; }
+    .mast-title { font-size: 23px; letter-spacing: 3px; }
+    .mast-inner { gap: 10px; }
+    .shell { padding: 14px 0 48px; }
+    .p-grid { gap: 14px; }
+    .panel { border-left: none; border-right: none; }
+    .profile-card { padding: 22px 18px; }
+    .p-stats b { font-size: 18px; }
+    .tab { padding: 12px 14px; letter-spacing: 1px; }
+    .dm-wrap { min-height: 400px; }
+    .dm-msgs { max-height: 330px; }
+    .person { padding: 11px 14px; gap: 9px; }
+    .person-ops .btn.small { padding: 5px 7px; font-size: 12px; }
+    .f-search, .admin-search { padding: 12px 14px; }
+    .post-row { padding: 13px 14px; }
+    .overlay { padding: 12px; }
+  }
+
+  footer { border-top: 1px solid var(--line); background: #e9e8e2; }
+  .foot-inner { max-width: 1180px; margin: 0 auto; padding: 22px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); letter-spacing: .5px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <a class="logo" href="/">
+      <span class="logo-mark"><img src="1.webp" alt="福州鳌峰学校标志" width="28" height="28"></span>
+      <span class="logo-text">福州鳌峰学校</span>
+    </a>
+    <div class="nav-links">
+      <a class="nav-link home-link" href="/">首页</a>
+      <a class="nav-link" href="/forum.html">校园论坛</a>
+      <a class="nav-link active" href="/profile.html">个人主页</a>
+      <div class="nav-user" id="navUser"></div>
+    </div>
+  </div>
+</header>
+
+<section class="masthead">
+  <div class="mast-inner">
+    <div>
+      <div class="mast-tag">MEMBER CENTER · 鳌峰</div>
+      <h1 class="mast-title">个人主页</h1>
+      <p class="mast-sub">你的账号、好友与私聊，都在这里</p>
+    </div>
+    <div class="mast-sub" id="mastHint">登录后可管理个人资料与好友</div>
+  </div>
+</section>
+
+<div class="shell" id="view"><div class="loading">正在加载…</div></div>
+
+<footer>
+  <div class="foot-inner">
+    <span>© <span id="year"></span> 福州鳌峰学校 版权所有</span>
+    <span>个人主页 · 请勿在私聊中泄露个人隐私</span>
+  </div>
+</footer>
+
+<div class="overlay" id="modalOverlay" hidden>
+  <div class="modal" id="modal"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var state = {
+    user: null,
+    profile: null,
+    friends: { incoming: [], outgoing: [], friends: [] },
+    tab: 'posts',
+    dmWith: null,
+    dmLastId: 0,
+    dmTimer: null,
+    adminPage: 1,
+    adminQ: ''
+  };
+
+  var view = document.getElementById('view');
+  var navUser = document.getElementById('navUser');
+  var modalOverlay = document.getElementById('modalOverlay');
+  var modal = document.getElementById('modal');
+  var toastEl = document.getElementById('toast');
+  var mastHint = document.getElementById('mastHint');
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtDate(ts) {
+    if (!ts) return '';
+    var d = new Date(ts * 1000);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function fmtTime(ts) {
+    var d = new Date(ts * 1000);
+    return pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function initial(name) { return (String(name || '?').trim().charAt(0) || '?').toUpperCase(); }
+
+  function avatarHtml(user, cls, style) {
+    var name = user && user.username || '';
+    var attr = style ? ' style="' + style + '"' : '';
+    if (user && user.avatar) {
+      return '<div class="' + cls + ' has-img"' + attr + '><img src="' + esc(user.avatar) + '" alt="' + esc(name) + ' 的头像"></div>';
+    }
+    return '<div class="' + cls + '"' + attr + '>' + esc(initial(name)) + '</div>';
+  }
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.classList.remove('show'); }, 2400);
+  }
+
+  function api(path, opts) {
+    opts = opts || {};
+    var init = {
+      method: opts.method || 'GET',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' }
+    };
+    if (opts.body) init.body = JSON.stringify(opts.body);
+    return fetch('/api/' + path, init).then(function (res) {
+      return res.json().catch(function () { return { error: '服务器返回异常（HTTP ' + res.status + '）' }; })
+        .then(function (data) {
+          if (!res.ok) throw new Error(data.error || '请求失败');
+          return data;
+        });
+    });
+  }
+
+  function openModal(html, width) {
+    modal.style.maxWidth = (width || 460) + 'px';
+    modal.innerHTML = html;
+    modalOverlay.hidden = false;
+    modal.querySelectorAll('[data-close]').forEach(function (b) {
+      b.addEventListener('click', closeModal);
+    });
+  }
+  function closeModal() { modalOverlay.hidden = true; modal.innerHTML = ''; }
+  modalOverlay.addEventListener('click', function (e) { if (e.target === modalOverlay) closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modalOverlay.hidden) closeModal(); });
+
+  /* ---------- 导航 ---------- */
+  function renderNav() {
+    if (state.user) {
+      navUser.innerHTML =
+        '<a class="who" href="/profile.html" title="' + esc(state.user.username) + '">' + esc(state.user.username) + '</a>' +
+        '<button class="btn ghost small" id="navLogout">退出</button>';
+      document.getElementById('navLogout').addEventListener('click', logout);
+    } else {
+      navUser.innerHTML = '<span class="who" style="color:var(--muted);font-weight:400">未登录</span>';
+    }
+  }
+
+  function logout() {
+    api('logout', { method: 'POST' }).then(function () {
+      state.user = null;
+      location.href = '/forum.html';
+    }).catch(function (e) { toast(e.message); });
+  }
+
+  /* ---------- 登录 / 封禁 ---------- */
+  function renderLogin() {
+    view.innerHTML =
+      '<div class="p-grid" style="grid-template-columns:minmax(0,1fr);max-width:560px;margin:0 auto">' +
+        '<div class="panel">' +
+          '<div class="panel-head">登录后查看个人主页</div>' +
+          '<div class="modal-body">' +
+            '<div class="field"><label>用户名</label><input id="lgUser" maxlength="16" autocomplete="username" placeholder="请输入用户名"></div>' +
+            '<div class="field"><label>密码</label><input id="lgPass" type="password" maxlength="32" autocomplete="current-password" placeholder="请输入密码"></div>' +
+            '<div class="modal-note" id="lgNote"></div>' +
+            '<button class="btn wide" id="lgSubmit">登录</button>' +
+            '<div class="modal-note" style="color:var(--muted);margin-top:12px">还没有账号？<a href="/forum.html" style="color:var(--navy);text-decoration:underline">去论坛注册</a></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    var submit = function () {
+      var username = document.getElementById('lgUser').value.trim();
+      var password = document.getElementById('lgPass').value;
+      var note = document.getElementById('lgNote');
+      if (!username || !password) { note.textContent = '用户名和密码都要填'; return; }
+      var btn = document.getElementById('lgSubmit');
+      btn.disabled = true;
+      api('login', { method: 'POST', body: { username: username, password: password } }).then(function (res) {
+        state.user = res.user;
+        renderNav();
+        mastHint.textContent = '你好，' + res.user.username;
+        loadProfile(null);
+      }).catch(function (e) { btn.disabled = false; note.textContent = e.message; });
+    };
+    document.getElementById('lgSubmit').addEventListener('click', submit);
+    document.getElementById('lgPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+  }
+
+  function renderBanned() {
+    view.innerHTML =
+      '<div class="p-grid" style="grid-template-columns:minmax(0,1fr);max-width:620px;margin:0 auto">' +
+        '<div class="panel">' +
+          '<div class="panel-head">账号状态</div>' +
+          '<div class="modal-body">' +
+            '<div class="avatar" style="background:var(--danger)">!</div>' +
+            '<h2 style="text-align:center;font-family:var(--serif);letter-spacing:2px;color:var(--navy);margin-bottom:12px">账号已被封禁</h2>' +
+            '<div class="notice"><strong>封禁原因</strong>' + esc(state.user.banned_reason || '违反社区规则') + '</div>' +
+            '<p style="font-size:13px;color:var(--muted);margin:16px 0">封禁期间无法发帖、回复、加好友或私聊。<br>如果你认为处理有误，请联系学校论坛管理员复核。</p>' +
+            '<button class="btn ghost wide" id="banLogout">退出登录</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    document.getElementById('banLogout').addEventListener('click', logout);
+  }
+
+  /* ---------- 主页 ---------- */
+  function loadProfile(username) {
+    var qs = username ? '?u=' + encodeURIComponent(username) : '';
+    api('profile' + qs).then(function (data) {
+      state.profile = data;
+      state.tab = data.isSelf ? 'posts' : 'posts';
+      state.dmWith = null;
+      renderProfile();
+      if (data.isSelf) {
+        api('friends').then(function (f) {
+          state.friends = f;
+          renderTabBadge();
+        }).catch(function () {});
+      }
+    }).catch(function (e) {
+      view.innerHTML = '<div class="panel"><div class="empty"><strong>打开失败</strong>' + esc(e.message) +
+        '<div style="margin-top:14px"><a class="btn ghost small" href="/forum.html">返回论坛</a></div></div></div>';
+    });
+  }
+
+  function renderProfile() {
+    var p = state.profile;
+    var u = p.user;
+    var isSelf = p.isSelf;
+    var stats = p.stats || { threads: 0, replies: 0, friends: 0 };
+
+    var actionHtml = '';
+    if (isSelf) {
+      actionHtml =
+        '<button class="btn" id="editBio">编辑个人简介</button>' +
+        '<button class="btn ghost" id="goForum">去论坛逛逛</button>' +
+        '<button class="btn ghost" id="logoutBtn">退出登录</button>';
+    } else if (p.relation === 'none') {
+      actionHtml = '<button class="btn" id="addFriend">加为好友</button>';
+    } else if (p.relation === 'outgoing') {
+      actionHtml = '<button class="btn ghost" disabled>好友申请待处理</button>';
+    } else if (p.relation === 'incoming') {
+      actionHtml =
+        '<button class="btn" id="acceptReq">接受好友申请</button>' +
+        '<button class="btn ghost" id="rejectReq">拒绝</button>';
+    } else if (p.relation === 'friends') {
+      actionHtml =
+        '<button class="btn" id="chatNow">发私信</button>' +
+        '<button class="btn danger" id="removeFriend">删除好友</button>';
+    }
+
+    var tabs = '';
+    if (isSelf) {
+      tabs =
+        '<button class="tab' + (state.tab === 'posts' ? ' active' : '') + '" data-tab="posts">我的帖子</button>' +
+        '<button class="tab' + (state.tab === 'friends' ? ' active' : '') + '" data-tab="friends">好友<span class="count" id="reqBadge" hidden>0</span></button>' +
+        '<button class="tab' + (state.tab === 'dm' ? ' active' : '') + '" data-tab="dm">私聊</button>' +
+        (p.isAdmin ? '<button class="tab' + (state.tab === 'admin' ? ' active' : '') + '" data-tab="admin">用户管理</button>' : '');
+    } else {
+      tabs = '<button class="tab' + (state.tab === 'posts' ? ' active' : '') + '" data-tab="posts">TA 的帖子</button>' +
+        (p.relation === 'friends'
+          ? '<button class="tab' + (state.tab === 'dm' ? ' active' : '') + '" data-tab="dm">和 TA 私聊</button>'
+          : '');
+    }
+
+    view.innerHTML =
+      '<div class="p-grid">' +
+        '<aside class="panel">' +
+          '<div class="profile-card">' +
+            avatarHtml(u, 'avatar') +
+            (isSelf ? '<button class="avatar-edit" id="editAvatar">更换头像</button>' : '') +
+            '<div class="p-name">' + esc(u.username) + '</div>' +
+            '<div class="p-role">' + (u.role === 'admin' ? '<span class="tag-admin">管理员</span>' : '论坛成员') +
+              (p.user.banned ? ' · <span style="color:var(--danger)">已封禁</span>' : '') + '</div>' +
+            '<div class="p-bio' + (u.bio ? '' : ' empty') + '" id="bioText">' + (u.bio ? esc(u.bio) : '这个人还没有写简介') + '</div>' +
+            '<div class="p-join">加入于 ' + fmtDate(u.created_at) + '</div>' +
+            '<div class="p-stats">' +
+              '<div><b>' + (stats.threads || 0) + '</b><span>帖子</span></div>' +
+              '<div><b>' + (stats.replies || 0) + '</b><span>回复</span></div>' +
+              '<div><b>' + (stats.friends || 0) + '</b><span>好友</span></div>' +
+            '</div>' +
+            '<div class="p-actions">' + actionHtml + '</div>' +
+            '<div class="p-note">' + (isSelf ? '好友之间才能私聊' : (p.relation === 'friends' ? '你们已是好友，可以互相私聊' : '加为好友后可互相发私信')) + '</div>' +
+          '</div>' +
+        '</aside>' +
+        '<main class="panel">' +
+          '<div class="tabs" id="tabs">' + tabs + '</div>' +
+          '<div class="tab-body" id="tabBody"><div class="loading">正在加载…</div></div>' +
+        '</main>' +
+      '</div>';
+
+    bindProfileActions();
+    document.getElementById('tabs').querySelectorAll('[data-tab]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.tab = b.dataset.tab;
+        document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === state.tab); });
+        loadTab();
+      });
+    });
+    renderTabBadge();
+    loadTab();
+  }
+
+  function bindProfileActions() {
+    var p = state.profile;
+    var el;
+
+    el = document.getElementById('editAvatar');
+    if (el) el.addEventListener('click', editAvatar);
+    el = document.getElementById('editBio');
+    if (el) el.addEventListener('click', editBio);
+    el = document.getElementById('goForum');
+    if (el) el.addEventListener('click', function () { location.href = '/forum.html'; });
+    el = document.getElementById('logoutBtn');
+    if (el) el.addEventListener('click', logout);
+    el = document.getElementById('addFriend');
+    if (el) el.addEventListener('click', function () {
+      sendFriendRequest(p.user.id, function () { reloadProfile(); });
+    });
+    el = document.getElementById('acceptReq');
+    if (el) el.addEventListener('click', function () {
+      respondRequest(p.requestId, 'accept', function () { reloadProfile(); });
+    });
+    el = document.getElementById('rejectReq');
+    if (el) el.addEventListener('click', function () {
+      respondRequest(p.requestId, 'reject', function () { reloadProfile(); });
+    });
+    el = document.getElementById('removeFriend');
+    if (el) el.addEventListener('click', function () {
+      if (!confirm('确定删除好友「' + p.user.username + '」？聊天记录会保留，但双方不能再私聊。')) return;
+      api('friend/remove', { method: 'POST', body: { userId: p.user.id } }).then(function () {
+        toast('已删除好友');
+        reloadProfile();
+      }).catch(function (e) { toast(e.message); });
+    });
+    el = document.getElementById('chatNow');
+    if (el) el.addEventListener('click', function () {
+      if (!document.getElementById('dmMain') && !p.isSelf) {
+        state.tab = 'dm';
+        document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === 'dm'); });
+        loadTab();
+      } else {
+        openChat(p.user.id, p.user.username);
+      }
+    });
+  }
+
+  function reloadProfile() {
+    loadProfile(state.profile && !state.profile.isSelf ? state.profile.user.username : null);
+  }
+
+  function renderTabBadge() {
+    var badge = document.getElementById('reqBadge');
+    if (!badge) return;
+    var n = (state.friends && state.friends.incoming || []).length;
+    badge.hidden = !n;
+    badge.textContent = n;
+  }
+
+  function loadTab() {
+    var body = document.getElementById('tabBody');
+    if (!body) return;
+    var tab = state.tab;
+    if (tab !== 'dm') stopDmPoll();
+    if (tab === 'posts') return loadPosts(body);
+    if (tab === 'friends') return loadFriends(body);
+    if (tab === 'dm') {
+      if (!state.profile.isSelf) {
+        body.innerHTML = '<div class="dm-main" id="dmMain" style="min-height:460px"></div>';
+        openChat(state.profile.user.id, state.profile.user.username);
+        return;
+      }
+      return loadDm(body);
+    }
+    if (tab === 'admin') return loadAdmin(body);
+  }
+
+  /* ---------- 帖子 ---------- */
+  function loadPosts(body) {
+    body.innerHTML = '<div class="loading">正在加载…</div>';
+    var p = state.profile;
+    var qs = p.isSelf ? '' : '?u=' + p.user.id;
+    api('posts' + qs).then(function (data) {
+      if (!data.items.length) {
+        body.innerHTML = '<div class="empty"><strong>' + (p.isSelf ? '你还没有发过帖子' : 'TA 还没有发过帖子') + '</strong>' +
+          (p.isSelf ? '去论坛开个话题吧' : '') + '</div>';
+        return;
+      }
+      body.innerHTML = data.items.map(function (t) {
+        return '<a class="post-row" href="/forum.html#/t/' + t.id + '">' +
+          '<div><div class="post-title">' + (t.pinned ? '<span class="badge admin" style="margin-right:6px">置顶</span>' : '') + esc(t.title) + '</div>' +
+            '<div class="post-meta"><span>' + esc(t.cat_name) + '</span><span>' + fmtDate(t.created_at) + '</span><span>' + (t.views || 0) + ' 浏览</span></div>' +
+          '</div>' +
+          '<div class="post-side"><b>' + (t.reply_count || 0) + '</b><span>回复</span></div>' +
+        '</a>';
+      }).join('');
+    }).catch(function (e) {
+      body.innerHTML = '<div class="empty"><strong>加载失败</strong>' + esc(e.message) + '</div>';
+    });
+  }
+
+  /* ---------- 好友 ---------- */
+  function sendFriendRequest(userId, after) {
+    api('friend/request', { method: 'POST', body: { userId: userId } }).then(function () {
+      toast('好友申请已发送');
+      if (after) after();
+    }).catch(function (e) { toast(e.message); });
+  }
+
+  function respondRequest(requestId, action, after) {
+    api('friend/respond', { method: 'POST', body: { requestId: requestId, action: action } }).then(function () {
+      toast(action === 'accept' ? '已添加为好友' : '已拒绝该申请');
+      if (after) after();
+    }).catch(function (e) { toast(e.message); });
+  }
+
+  function loadFriends(body) {
+    body.innerHTML = '<div class="loading">正在加载好友…</div>';
+    api('friends').then(function (data) {
+      state.friends = data;
+      renderTabBadge();
+      renderFriends(body, data);
+    }).catch(function (e) {
+      body.innerHTML = '<div class="empty"><strong>加载失败</strong>' + esc(e.message) + '</div>';
+    });
+  }
+
+  function personRow(u, opsHtml, desc) {
+    return '<div class="person">' +
+      avatarHtml(u, 'mini-avatar') +
+      '<div class="person-main">' +
+        '<div class="person-name"><a href="/profile.html#/u/' + encodeURIComponent(u.username) + '">' + esc(u.username) + '</a>' +
+          (u.role === 'admin' ? '<em>管理员</em>' : '') + '</div>' +
+        '<div class="person-desc">' + esc(desc || u.bio || '—') + '</div>' +
+      '</div>' +
+      '<div class="person-ops">' + opsHtml + '</div>' +
+    '</div>';
+  }
+
+  function renderFriends(body, data) {
+    var html = '<div class="f-search"><input id="uSearch" maxlength="20" placeholder="按用户名搜索，找到同学加个好友"><button class="btn small" id="uSearchBtn">搜索</button></div>';
+    html += '<div id="uSearchResult"></div>';
+
+    if (data.incoming.length) {
+      html += '<div class="sec-head"><span>待处理的好友申请</span><span class="num">' + data.incoming.length + ' 条</span></div>';
+      html += data.incoming.map(function (r) {
+        return personRow(r,
+          '<button class="btn small" data-accept="' + r.request_id + '">接受</button>' +
+          '<button class="btn ghost small" data-reject="' + r.request_id + '">拒绝</button>',
+          '申请时间 ' + fmtDate(r.created_at));
+      }).join('');
+    }
+
+    if (data.outgoing.length) {
+      html += '<div class="sec-head"><span>我发出的申请</span><span class="num">等待对方处理</span></div>';
+      html += data.outgoing.map(function (r) {
+        return personRow(r, '<button class="btn ghost small" data-cancel="' + r.id + '">撤回</button>', '已发送，等待回应');
+      }).join('');
+    }
+
+    html += '<div class="sec-head"><span>我的好友</span><span class="num">' + data.friends.length + ' 位</span></div>';
+    if (!data.friends.length) {
+      html += '<div class="empty" style="padding:34px 20px"><strong>还没有好友</strong>搜索同学的用户名，发出第一条好友申请</div>';
+    } else {
+      html += data.friends.map(function (f) {
+        return personRow(f,
+          '<button class="btn small" data-chat="' + f.id + '" data-name="' + esc(f.username) + '">私聊' +
+            (f.unread ? ' <span class="count" style="display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;line-height:1;background:#fff;color:var(--navy);font-size:10px;font-weight:600;vertical-align:middle;border-radius:2px">' + f.unread + '</span>' : '') +
+          '</button>' +
+          '<button class="btn ghost small" data-unfriend="' + f.id + '">删除</button>',
+          f.last_msg ? '最近：' + String(f.last_msg).replace(/\s+/g, ' ').slice(0, 30) : (f.bio || '—'));
+      }).join('');
+    }
+
+    body.innerHTML = html;
+
+    var input = document.getElementById('uSearch');
+    var btn = document.getElementById('uSearchBtn');
+    function doSearch() {
+      var q = input.value.trim();
+      if (!q) return toast('请输入用户名关键词');
+      api('users?q=' + encodeURIComponent(q)).then(function (res) {
+        var box = document.getElementById('uSearchResult');
+        if (!res.items.length) {
+          box.innerHTML = '<div class="empty" style="padding:26px 20px">没有找到相关用户</div>';
+          return;
+        }
+        box.innerHTML = '<div class="sec-head"><span>搜索结果</span><span class="num">' + res.items.length + ' 位</span></div>' +
+          res.items.map(function (u) {
+            var ops;
+            if (u.relation === 'friends') ops = '<span class="rel-tip">已是好友</span>';
+            else if (u.relation === 'outgoing') ops = '<span class="rel-tip">已申请</span>';
+            else if (u.relation === 'incoming') ops = '<span class="rel-tip">对方已申请</span>';
+            else ops = '<button class="btn small" data-add="' + u.id + '">加好友</button>';
+            return personRow(u, ops, u.bio || '—');
+          }).join('');
+        box.querySelectorAll('[data-add]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            sendFriendRequest(parseInt(b.dataset.add, 10), function () { loadFriends(document.getElementById('tabBody')); });
+          });
+        });
+      }).catch(function (e) { toast(e.message); });
+    }
+    btn.addEventListener('click', doSearch);
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') doSearch(); });
+
+    body.querySelectorAll('[data-accept]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        respondRequest(parseInt(b.dataset.accept, 10), 'accept', function () { loadFriends(body); refreshSelfStats(); });
+      });
+    });
+    body.querySelectorAll('[data-reject]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        respondRequest(parseInt(b.dataset.reject, 10), 'reject', function () { loadFriends(body); });
+      });
+    });
+    body.querySelectorAll('[data-cancel]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        api('friend/remove', { method: 'POST', body: { userId: parseInt(b.dataset.cancel, 10) } }).then(function () {
+          toast('已撤回申请');
+          loadFriends(body);
+        }).catch(function (e) { toast(e.message); });
+      });
+    });
+    body.querySelectorAll('[data-unfriend]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!confirm('确定删除这位好友？')) return;
+        api('friend/remove', { method: 'POST', body: { userId: parseInt(b.dataset.unfriend, 10) } }).then(function () {
+          toast('已删除好友');
+          loadFriends(body);
+          refreshSelfStats();
+        }).catch(function (e) { toast(e.message); });
+      });
+    });
+    body.querySelectorAll('[data-chat]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.tab = 'dm';
+        document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === 'dm'); });
+        loadDm(document.getElementById('tabBody'), parseInt(b.dataset.chat, 10), b.dataset.name);
+      });
+    });
+  }
+
+  function refreshSelfStats() {
+    api('profile').then(function (data) {
+      state.profile = data;
+      var b = document.querySelector('.p-stats');
+      if (b && data.stats) {
+        b.innerHTML = '<div><b>' + (data.stats.threads || 0) + '</b><span>帖子</span></div>' +
+          '<div><b>' + (data.stats.replies || 0) + '</b><span>回复</span></div>' +
+          '<div><b>' + (data.stats.friends || 0) + '</b><span>好友</span></div>';
+      }
+    }).catch(function () {});
+  }
+
+  /* ---------- 私聊 ---------- */
+  function loadDm(body, presetId, presetName) {
+    body.innerHTML = '<div class="loading">正在加载会话…</div>';
+    var render = function (data) {
+      state.friends = data;
+      if (!data.friends.length) {
+        body.innerHTML = '<div class="empty"><strong>还没有可私聊的好友</strong>先在「好友」页添加同学，成为好友后就能聊天</div>';
+        return;
+      }
+      body.innerHTML =
+        '<div class="dm-wrap">' +
+          '<div class="dm-side"><div class="dm-side-head">会话 · ' + data.friends.length + '</div><div id="dmList">' +
+            data.friends.map(function (f) {
+              return '<div class="dm-item' + (state.dmWith === f.id ? ' active' : '') + '" data-dmid="' + f.id + '" data-dmname="' + esc(f.username) + '">' +
+                avatarHtml(f, 'mini-avatar', 'width:32px;height:32px;font-size:14px') +
+                '<div class="dm-item-main"><div class="dm-name">' + esc(f.username) + '</div>' +
+                  '<div class="dm-last">' + (f.last_msg ? esc(String(f.last_msg).replace(/\s+/g, ' ').slice(0, 22)) : '还没有聊天记录') + '</div>' +
+                '</div>' +
+                (f.unread ? '<span class="dm-badge">' + f.unread + '</span>' : '') +
+              '</div>';
+            }).join('') +
+          '</div></div>' +
+          '<div class="dm-main" id="dmMain"></div>' +
+        '</div>';
+
+      body.querySelectorAll('[data-dmid]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          openChat(parseInt(el.dataset.dmid, 10), el.dataset.dmname);
+        });
+      });
+
+      var target = presetId || state.dmWith;
+      if (target) openChat(target, presetName);
+      else {
+        document.getElementById('dmMain').innerHTML = '<div class="dm-empty"><strong>选择一个好友</strong>点左侧会话开始聊天</div>';
+      }
+    };
+
+    api('friends').then(render).catch(function (e) {
+      body.innerHTML = '<div class="empty"><strong>加载失败</strong>' + esc(e.message) + '</div>';
+    });
+  }
+
+  function stopDmPoll() {
+    if (state.dmTimer) { clearInterval(state.dmTimer); state.dmTimer = null; }
+    if (state.dmScrollTimer) { clearInterval(state.dmScrollTimer); state.dmScrollTimer = null; }
+  }
+
+  function openChat(userId, username) {
+    state.dmWith = userId;
+    state.dmLastId = 0;
+    stopDmPoll();
+    document.querySelectorAll('.dm-item').forEach(function (el) {
+      el.classList.toggle('active', parseInt(el.dataset.dmid, 10) === userId);
+    });
+    var main = document.getElementById('dmMain');
+    if (!main) return;
+    main.innerHTML = '<div class="loading">正在打开对话…</div>';
+
+    api('dm?with=' + userId).then(function (data) {
+      var other = data.user;
+      var itemEl = document.querySelector('.dm-item[data-dmid="' + userId + '"]');
+      if (itemEl) {
+        var badge = itemEl.querySelector('.dm-badge');
+        if (badge) badge.remove();
+      }
+      main.innerHTML =
+        '<div class="dm-top"><span style="display:flex;align-items:center;gap:7px">' +
+          avatarHtml(other, 'mini-avatar', 'width:26px;height:26px;font-size:12px') +
+          esc(other.username) + (other.role === 'admin' ? '（管理员）' : '') + '</span>' +
+          '<a href="/profile.html#/u/' + encodeURIComponent(other.username) + '">查看主页</a></div>' +
+        '<div class="dm-msgs" id="dmMsgs"></div>' +
+        '<div class="dm-form"><textarea id="dmInput" maxlength="500" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>' +
+          '<button class="btn ghost small dm-img-btn" id="dmPick" title="发送图片">图片</button>' +
+          '<button class="btn small" id="dmSend">发送</button></div>';
+
+      var msgs = document.getElementById('dmMsgs');
+      var lastId = 0;
+      var myId = state.user.id;
+
+      function bubbleInner(m) {
+        var html = '';
+        if (m.image) html += '<img class="msg-img" src="' + esc(m.image) + '" alt="聊天图片" loading="lazy">';
+        if (m.content) html += '<div class="msg-text">' + esc(m.content) + '</div>';
+        return html + '<div class="msg-time">' + fmtTime(m.created_at) + '</div>';
+      }
+
+      function stickBottom(force) {
+        var near = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 160;
+        if (force || near) msgs.scrollTop = msgs.scrollHeight;
+      }
+
+      function append(items) {
+        if (!items.length) return;
+        items.forEach(function (m) {
+          lastId = Math.max(lastId, m.id);
+          var me = m.sender_id === myId;
+          var div = document.createElement('div');
+          div.className = 'msg-row' + (me ? ' me' : '');
+          div.innerHTML = '<div class="bubble">' + bubbleInner(m) + '</div>';
+          div.querySelectorAll('img').forEach(function (im) {
+            im.addEventListener('load', function () { stickBottom(false); });
+          });
+          msgs.appendChild(div);
+        });
+        state.dmLastId = lastId;
+        stickBottom(true);
+        setTimeout(function () { stickBottom(false); }, 120);
+      }
+
+      msgs.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t && t.classList && t.classList.contains('msg-img')) openLightbox(t.src);
+      });
+
+      if (!data.items.length) {
+        msgs.innerHTML = '<div class="dm-empty" style="min-height:260px"><strong>还没有聊天记录</strong>打个招呼吧</div>';
+      } else {
+        msgs.innerHTML = '';
+        append(data.items);
+        setTimeout(function () { stickBottom(true); }, 200);
+        setTimeout(function () { stickBottom(true); }, 600);
+      }
+
+      state.dmScrollTimer = setInterval(function () { stickBottom(false); }, 400);
+
+      var input = document.getElementById('dmInput');
+      var sendBtn = document.getElementById('dmSend');
+      function send() {
+        var text = input.value.trim();
+        if (!text) return;
+        sendBtn.disabled = true;
+        var old = msgs.querySelector('.dm-empty');
+        if (old) old.remove();
+        api('dm/send', { method: 'POST', body: { to: other.id, content: text } }).then(function (res) {
+          append([{ id: res.id, sender_id: myId, receiver_id: other.id, content: text, created_at: res.created_at }]);
+          input.value = '';
+          sendBtn.disabled = false;
+          input.focus();
+        }).catch(function (e) { sendBtn.disabled = false; toast(e.message); });
+      }
+      function sendImage(dataUrl) {
+        sendBtn.disabled = true;
+        var old = msgs.querySelector('.dm-empty');
+        if (old) old.remove();
+        api('dm/send', { method: 'POST', body: { to: other.id, image: dataUrl } }).then(function (res) {
+          append([{ id: res.id, sender_id: myId, receiver_id: other.id, content: '', image: dataUrl, created_at: res.created_at }]);
+          sendBtn.disabled = false;
+        }).catch(function (e) { sendBtn.disabled = false; toast(e.message); });
+      }
+
+      document.getElementById('dmPick').addEventListener('click', function () {
+        pickImage(1000, 0.7, 135000, function (dataUrl) {
+          if (!dataUrl) { toast('这张图片压缩后还是太大，换一张试试'); return; }
+          sendImage(dataUrl);
+        });
+      });
+
+      sendBtn.addEventListener('click', send);
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+      });
+      input.focus();
+
+      state.dmTimer = setInterval(function () {
+        if (state.tab !== 'dm' || state.dmWith !== other.id) return;
+        api('dm?with=' + other.id + '&after=' + state.dmLastId).then(function (res) {
+          if (res.items.length) {
+            var old = msgs.querySelector('.dm-empty');
+            if (old) old.remove();
+            append(res.items);
+          }
+        }).catch(function () {});
+      }, 4000);
+    }).catch(function (e) {
+      main.innerHTML = '<div class="dm-empty"><strong>打开失败</strong>' + esc(e.message) + '</div>';
+    });
+  }
+
+  /* ---------- 用户管理 ---------- */
+  function loadAdmin(body, page, q) {
+    if (q !== undefined) state.adminQ = q;
+    if (page) state.adminPage = page;
+    body.innerHTML = '<div class="loading">正在加载用户…</div>';
+    var qs = 'admin/users?page=' + state.adminPage + (state.adminQ ? '&q=' + encodeURIComponent(state.adminQ) : '');
+    api(qs).then(function (data) {
+      var rows = data.items.map(function (u) {
+        var banned = u.banned ? 1 : 0;
+        var ops = (u.role === 'admin' || u.id === state.user.id)
+          ? '<span class="rel-tip">' + (u.id === state.user.id ? '当前账号' : '管理员') + '</span>'
+          : (banned
+            ? '<button class="btn small" data-unban="' + u.id + '">解封</button>'
+            : '<button class="btn danger small" data-ban="' + u.id + '" data-banname="' + esc(u.username) + '">封禁</button>');
+        return '<tr class="' + (banned ? 'banned' : '') + '">' +
+          '<td><div class="adm-name">' + esc(u.username) +
+            (u.role === 'admin' ? ' <span class="badge admin">管理员</span>' : '') + '</div>' +
+            '<span style="font-size:11px;color:var(--muted)">' + esc(u.email || '—') + '</span>' +
+            (banned && u.banned_reason ? '<span class="ban-reason">封禁原因：' + esc(u.banned_reason) + '</span>' : '') +
+          '</td>' +
+          '<td style="white-space:nowrap;color:var(--muted)">' + fmtDate(u.created_at) + '</td>' +
+          '<td style="text-align:right">' + (u.thread_count || 0) + ' / ' + (u.reply_count || 0) + '</td>' +
+          '<td>' + (banned ? '<span class="badge banned">已封禁</span>' : '<span class="badge ok">正常</span>') + '</td>' +
+          '<td style="white-space:nowrap">' + ops + '</td>' +
+        '</tr>';
+      }).join('');
+
+      var pages = Math.max(1, Math.ceil(data.total / data.size));
+      body.innerHTML =
+        '<div class="admin-search"><input id="admSearch" maxlength="20" value="' + esc(state.adminQ) + '" placeholder="搜索用户名或邮箱"><button class="btn small" id="admSearchBtn">搜索</button></div>' +
+        '<div class="table-wrap"><table class="adm">' +
+          '<thead><tr><th>用户 / 邮箱</th><th>注册时间</th><th style="text-align:right">帖子 / 回复</th><th>状态</th><th>操作</th></tr></thead>' +
+          '<tbody>' + (rows || '<tr><td colspan="5" class="empty">没有匹配的用户</td></tr>') + '</tbody>' +
+        '</table></div>' +
+        '<div class="pager"><button class="btn ghost small" id="admPrev"' + (state.adminPage <= 1 ? ' disabled' : '') + '>上一页</button>' +
+          '<span>' + state.adminPage + ' / ' + pages + ' · 共 ' + data.total + ' 位</span>' +
+          '<button class="btn ghost small" id="admNext"' + (state.adminPage >= pages ? ' disabled' : '') + '>下一页</button></div>';
+
+      document.getElementById('admSearchBtn').addEventListener('click', function () {
+        loadAdmin(body, 1, document.getElementById('admSearch').value.trim());
+      });
+      document.getElementById('admSearch').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') loadAdmin(body, 1, this.value.trim());
+      });
+      document.getElementById('admPrev').addEventListener('click', function () { loadAdmin(body, state.adminPage - 1); });
+      document.getElementById('admNext').addEventListener('click', function () { loadAdmin(body, state.adminPage + 1); });
+
+      body.querySelectorAll('[data-ban]').forEach(function (b) {
+        b.addEventListener('click', function () { openBanModal(parseInt(b.dataset.ban, 10), b.dataset.banname, body); });
+      });
+      body.querySelectorAll('[data-unban]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (!confirm('确定解除该账号的封禁？')) return;
+          api('admin/unban', { method: 'POST', body: { userId: parseInt(b.dataset.unban, 10) } }).then(function () {
+            toast('已解封');
+            loadAdmin(body);
+          }).catch(function (e) { toast(e.message); });
+        });
+      });
+    }).catch(function (e) {
+      body.innerHTML = '<div class="empty"><strong>加载失败</strong>' + esc(e.message) + '</div>';
+    });
+  }
+
+  function openBanModal(userId, username, body) {
+    openModal(
+      '<div class="modal-head"><h3>封禁账号</h3><button class="close" data-close aria-label="关闭">×</button></div>' +
+      '<div class="modal-body">' +
+        '<p style="font-size:14px;margin-bottom:14px">即将封禁 <b>' + esc(username) + '</b>。封禁后该账号会立即下线，无法登录、发帖、加好友或私聊。</p>' +
+        '<div class="field"><label>封禁原因（会展示给被封禁用户）</label><textarea id="banReason" maxlength="100" placeholder="例如：多次发布广告与不实信息"></textarea></div>' +
+        '<div class="modal-note" id="banNote"></div>' +
+      '</div>' +
+      '<div class="modal-foot"><button class="btn ghost small" data-close>取消</button><button class="btn danger small" id="banConfirm">确认封禁</button></div>',
+      480
+    );
+    var note = document.getElementById('banNote');
+    document.getElementById('banConfirm').addEventListener('click', function () {
+      var reason = document.getElementById('banReason').value.trim();
+      if (!reason) { note.textContent = '请填写封禁原因'; return; }
+      this.disabled = true;
+      api('admin/ban', { method: 'POST', body: { userId: userId, reason: reason } }).then(function () {
+        closeModal();
+        toast('已封禁「' + username + '」');
+        loadAdmin(body);
+      }).catch(function (e) {
+        note.textContent = e.message;
+      });
+    });
+  }
+
+  /* ---------- 图片选择与压缩 ---------- */
+  function pickImage(maxSide, quality, maxChars, cb) {
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.style.display = 'none';
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      if (file.size > 8 * 1024 * 1024) { toast('图片不能超过 8MB'); return; }
+      compressImage(file, maxSide, quality, maxChars, cb);
+    });
+    document.body.appendChild(input);
+    input.click();
+    setTimeout(function () { if (input.parentNode) input.remove(); }, 60000);
+  }
+
+  function compressImage(file, maxSide, quality, maxChars, cb) {
+    var reader = new FileReader();
+    reader.onerror = function () { toast('读取图片失败'); };
+    reader.onload = function () {
+      var img = new Image();
+      img.onerror = function () { toast('这不是有效的图片文件'); };
+      img.onload = function () {
+        var sides = [maxSide, Math.round(maxSide * 0.8), Math.round(maxSide * 0.62)];
+        var quals = [quality, 0.62, 0.5];
+        var best = '';
+        for (var i = 0; i < sides.length; i++) {
+          for (var j = 0; j < quals.length; j++) {
+            var scale = Math.min(1, sides[i] / Math.max(img.width, img.height));
+            var cw = Math.max(1, Math.round(img.width * scale));
+            var ch = Math.max(1, Math.round(img.height * scale));
+            var canvas = document.createElement('canvas');
+            canvas.width = cw;
+            canvas.height = ch;
+            var ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, cw, ch);
+            ctx.drawImage(img, 0, 0, cw, ch);
+            var out = canvas.toDataURL('image/jpeg', quals[j]);
+            best = out;
+            if (out.length <= maxChars) return cb(out);
+          }
+        }
+        cb(best.length <= maxChars ? best : null);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function openLightbox(src) {
+    openModal(
+      '<div class="modal-head"><h3>图片</h3><button class="close" data-close aria-label="关闭">×</button></div>' +
+      '<div class="modal-body"><img class="img-preview" src="' + esc(src) + '" alt="聊天图片"></div>',
+      760
+    );
+  }
+
+  /* ---------- 更换头像 ---------- */
+  function editAvatar() {
+    pickImage(200, 0.72, 70000, function (dataUrl) {
+      if (!dataUrl) { toast('这张图片压缩后还是太大，换一张试试'); return; }
+      openModal(
+        '<div class="modal-head"><h3>更换头像</h3><button class="close" data-close aria-label="关闭">×</button></div>' +
+        '<div class="modal-body">' +
+          '<img class="img-preview" style="width:160px;height:160px;object-fit:cover;border:1px solid var(--line);margin-bottom:14px" src="' + dataUrl + '" alt="头像预览">' +
+          '<p style="font-size:12px;color:var(--muted);line-height:1.7">头像会压缩为 200×200 的 JPEG 保存到论坛，不会上传原图。</p>' +
+          '<div class="modal-note" id="avatarNote"></div>' +
+        '</div>' +
+        '<div class="modal-foot">' +
+          '<button class="btn ghost small" id="avatarReset">恢复默认</button>' +
+          '<button class="btn ghost small" data-close>取消</button>' +
+          '<button class="btn small" id="avatarSave">使用这张</button>' +
+        '</div>',
+        480
+      );
+
+      function save(value) {
+        api('profile/update', { method: 'POST', body: { avatar: value } }).then(function (res) {
+          state.profile.user.avatar = res.avatar;
+          if (state.user) state.user.avatar = res.avatar;
+          closeModal();
+          renderProfile();
+          toast(value ? '头像已更新' : '已恢复默认头像');
+        }).catch(function (e) {
+          var note = document.getElementById('avatarNote');
+          if (note) note.textContent = e.message;
+        });
+      }
+
+      document.getElementById('avatarSave').addEventListener('click', function () { save(dataUrl); });
+      document.getElementById('avatarReset').addEventListener('click', function () { save(''); });
+    });
+  }
+
+  /* ---------- 编辑简介 ---------- */
+  function editBio() {
+    var bio = state.profile.user.bio || '';
+    openModal(
+      '<div class="modal-head"><h3>编辑个人简介</h3><button class="close" data-close aria-label="关闭">×</button></div>' +
+      '<div class="modal-body">' +
+        '<div class="field"><label>简介（最多 200 字）</label><textarea id="bioInput" maxlength="200" placeholder="介绍一下自己，比如班级、兴趣、想找人一起做的事">' + esc(bio) + '</textarea></div>' +
+        '<div class="modal-note" id="bioNote"></div>' +
+      '</div>' +
+      '<div class="modal-foot"><button class="btn ghost small" data-close>取消</button><button class="btn small" id="bioSave">保存</button></div>',
+      480
+    );
+    document.getElementById('bioSave').addEventListener('click', function () {
+      var value = document.getElementById('bioInput').value;
+      var btn = this;
+      btn.disabled = true;
+      api('profile/update', { method: 'POST', body: { bio: value } }).then(function (res) {
+        state.profile.user.bio = res.bio;
+        var el = document.getElementById('bioText');
+        if (el) {
+          el.textContent = res.bio || '这个人还没有写简介';
+          el.classList.toggle('empty', !res.bio);
+        }
+        closeModal();
+        toast('简介已更新');
+      }).catch(function (e) {
+        btn.disabled = false;
+        document.getElementById('bioNote').textContent = e.message;
+      });
+    });
+  }
+
+  /* ---------- 入口 ---------- */
+  function route() {
+    var hash = location.hash.replace(/^#/, '');
+    var name = '';
+    if (hash.indexOf('/u/') === 0) name = decodeURIComponent(hash.slice(3));
+    stopDmPoll();
+    loadProfile(name || null);
+  }
+
+  function boot() {
+    api('me').then(function (data) {
+      state.user = data.user;
+      renderNav();
+      if (!state.user) {
+        mastHint.textContent = '登录后可管理个人资料、好友与私聊';
+        renderLogin();
+        return;
+      }
+      if (state.user.banned) {
+        mastHint.textContent = '账号已被封禁';
+        renderBanned();
+        return;
+      }
+      mastHint.textContent = '你好，' + state.user.username;
+      route();
+    }).catch(function () {
+      state.user = null;
+      renderNav();
+      renderLogin();
+    });
+
+    window.addEventListener('hashchange', route);
+  }
+
+  boot();
+})();
+</script>
+
+</body>
+</html>

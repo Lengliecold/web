@@ -67,7 +67,8 @@ async function currentUser(request, env) {
   const token = parseCookies(request)[SESSION_COOKIE];
   if (!token) return null;
   const row = await env.DB.prepare(
-    `SELECT u.id, u.username, u.role, u.last_post_at, u.last_reply_at, s.expires_at
+    `SELECT u.id, u.username, u.role, u.avatar, u.bio, u.banned, u.banned_reason,
+            u.last_post_at, u.last_reply_at, s.expires_at
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token = ?1`
   ).bind(token).first();
@@ -82,6 +83,7 @@ async function currentUser(request, env) {
 
 function requireUser(user) {
   if (!user) throw new HttpError('请先登录', 401);
+  if (user.banned) throw new HttpError('账号已被封禁：' + (user.banned_reason || '违反社区规则'), 403);
 }
 
 function cleanText(value, max) {
@@ -90,6 +92,15 @@ function cleanText(value, max) {
   if (!text) throw new HttpError('内容不能为空');
   if (text.length > max) throw new HttpError(`内容超出长度限制（最多 ${max} 字）`);
   return text;
+}
+
+const IMAGE_DATA_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+function cleanImage(value, max) {
+  if (value == null || value === '') return '';
+  if (typeof value !== 'string' || !IMAGE_DATA_RE.test(value)) throw new HttpError('图片格式不正确，请重新选择');
+  if (value.length > max) throw new HttpError('图片太大了，请压缩后再试');
+  return value;
 }
 
 const USERNAME_RE = /^[A-Za-z0-9_\u4e00-\u9fa5]{2,16}$/;
@@ -167,7 +178,8 @@ async function handleThreads(url, env) {
 async function handleThread(url, env, user) {
   const id = parseInt(url.searchParams.get('id') || '0', 10);
   if (!id) throw new HttpError('缺少帖子编号');
-  const rpPage = Math.max(1, parseInt(url.searchParams.get('rpPage') || '1', 10) || 1);
+  const rawPage = url.searchParams.get('page') || url.searchParams.get('rpPage') || '1';
+  const rpPage = Math.max(1, parseInt(rawPage, 10) || 1);
   const rpSize = 50;
   const rpOffset = (rpPage - 1) * rpSize;
 
@@ -340,7 +352,7 @@ async function handleRegister(request, env) {
 
   const headers = new Headers({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   headers.append('Set-Cookie', sessionCookie(token, SESSION_SEC));
-  return new Response(JSON.stringify({ ok: true, user: { username, role, email } }), { status: 200, headers });
+  return new Response(JSON.stringify({ ok: true, user: { id: res.meta.last_row_id, username, role, bio: '', banned: 0 } }), { status: 200, headers });
 }
 
 async function handleLogin(request, env) {
@@ -350,12 +362,13 @@ async function handleLogin(request, env) {
   if (!username || !password) throw new HttpError('请输入用户名和密码');
   checkRate(rateKey('login', username), 5, 300);
 
-  const user = await env.DB.prepare('SELECT id, username, role, pass, salt FROM users WHERE username = ?1')
+  const user = await env.DB.prepare('SELECT id, username, role, pass, salt, avatar, bio, banned, banned_reason FROM users WHERE username = ?1')
     .bind(username).first();
   if (!user) throw new HttpError('用户名或密码不正确', 401);
 
   const pass = await hashPassword(password, user.salt);
   if (pass !== user.pass) throw new HttpError('用户名或密码不正确', 401);
+  if (user.banned) throw new HttpError('该账号已被封禁：' + (user.banned_reason || '违反社区规则') + '。如有疑问请联系管理员', 403);
 
   const now = Math.floor(Date.now() / 1000);
   const token = randomHex(32);
@@ -364,7 +377,10 @@ async function handleLogin(request, env) {
 
   const headers = new Headers({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   headers.append('Set-Cookie', sessionCookie(token, SESSION_SEC));
-  return new Response(JSON.stringify({ ok: true, user: { username: user.username, role: user.role } }), { status: 200, headers });
+  return new Response(JSON.stringify({
+    ok: true,
+    user: { id: user.id, username: user.username, role: user.role, avatar: user.avatar || '', bio: user.bio || '', banned: user.banned ? 1 : 0 }
+  }), { status: 200, headers });
 }
 
 async function handleLogout(request, env) {
@@ -412,6 +428,361 @@ async function handleAdmin(request, env, user) {
   }
 
   throw new HttpError('未知操作');
+}
+
+/* ---------- 个人主页 · 好友 · 私聊 · 账号管理 ---------- */
+
+async function findUser(env, key, viewer) {
+  const raw = String(key || '').trim();
+  if (!raw) throw new HttpError('缺少用户参数');
+  const byId = /^\d+$/.test(raw);
+  const row = await env.DB.prepare(
+    byId
+      ? `SELECT id, username, role, avatar, bio, banned, banned_reason, created_at FROM users WHERE id = ?1`
+      : `SELECT id, username, role, avatar, bio, banned, banned_reason, created_at FROM users WHERE username = ?1`
+  ).bind(byId ? parseInt(raw, 10) : raw).first();
+  if (!row) throw new HttpError('用户不存在', 404);
+  return row;
+}
+
+function shapeUser(row, viewer) {
+  const isAdminViewer = viewer && viewer.role === 'admin';
+  const out = {
+    id: row.id,
+    username: row.username,
+    role: row.role,
+    avatar: row.avatar || '',
+    bio: row.bio || '',
+    created_at: row.created_at
+  };
+  if (isAdminViewer) {
+    out.banned = row.banned ? 1 : 0;
+    out.banned_reason = row.banned_reason || '';
+  }
+  return out;
+}
+
+async function friendRow(env, a, b) {
+  return await env.DB.prepare(
+    `SELECT * FROM friendships
+     WHERE (requester_id = ?1 AND addressee_id = ?2) OR (requester_id = ?2 AND addressee_id = ?1)
+     LIMIT 1`
+  ).bind(a, b).first();
+}
+
+async function requireFriend(env, a, b) {
+  const row = await friendRow(env, a, b);
+  if (!row || row.status !== 'accepted') throw new HttpError('你们还不是好友，先加好友再私聊', 403);
+  return row;
+}
+
+async function handleProfile(url, env, user) {
+  requireUser(user);
+  const key = url.searchParams.get('u');
+  let target;
+  if (key) target = await findUser(env, key, user);
+  else target = await findUser(env, user.id, user);
+
+  const stats = await env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM threads WHERE user_id = ?1) AS threads,
+            (SELECT COUNT(*) FROM replies WHERE user_id = ?1) AS replies,
+            (SELECT COUNT(*) FROM friendships
+              WHERE status = 'accepted' AND (requester_id = ?1 OR addressee_id = ?1)) AS friends
+     FROM users WHERE id = ?1`
+  ).bind(target.id).first();
+
+  let relation = 'self';
+  let requestId = 0;
+  if (target.id !== user.id) {
+    const f = await friendRow(env, user.id, target.id);
+    if (f && f.status === 'accepted') relation = 'friends';
+    else if (f) {
+      relation = f.requester_id === user.id ? 'outgoing' : 'incoming';
+      requestId = f.id;
+    } else relation = 'none';
+  }
+
+  return json({
+    user: shapeUser(target, user),
+    stats: stats || { threads: 0, replies: 0, friends: 0 },
+    relation,
+    requestId,
+    isSelf: target.id === user.id,
+    isAdmin: user.role === 'admin',
+    viewerBanned: user.banned ? 1 : 0
+  });
+}
+
+async function handleProfileUpdate(request, env, user) {
+  requireUser(user);
+  const body = await request.json().catch(() => ({}));
+  const hasBio = body.bio !== undefined;
+  const hasAvatar = body.avatar !== undefined;
+  if (!hasBio && !hasAvatar) throw new HttpError('没有需要更新的内容');
+
+  let bio = typeof body.bio === 'string' ? body.bio.replace(/\r\n/g, '\n').trim() : '';
+  if (hasBio && bio.length > 200) throw new HttpError('简介最多 200 字');
+  const avatar = hasAvatar ? cleanImage(body.avatar, 80000) : null;
+
+  if (hasBio && hasAvatar) {
+    await env.DB.prepare('UPDATE users SET bio = ?1, avatar = ?2 WHERE id = ?3').bind(bio, avatar, user.id).run();
+  } else if (hasBio) {
+    await env.DB.prepare('UPDATE users SET bio = ?1 WHERE id = ?2').bind(bio, user.id).run();
+  } else {
+    await env.DB.prepare('UPDATE users SET avatar = ?1 WHERE id = ?2').bind(avatar, user.id).run();
+  }
+  return json({ ok: true, bio: hasBio ? bio : (user.bio || ''), avatar: hasAvatar ? avatar : (user.avatar || '') });
+}
+
+async function handleUserSearch(url, env, user) {
+  requireUser(user);
+  const q = (url.searchParams.get('q') || '').trim().slice(0, 20);
+  if (!q) return json({ items: [] });
+  const rows = await env.DB.prepare(
+    `SELECT id, username, role, avatar, bio FROM users
+     WHERE username LIKE ?1 AND id <> ?2
+     ORDER BY CASE WHEN username = ?3 THEN 0 ELSE 1 END, id ASC
+     LIMIT 12`
+  ).bind(`%${q}%`, user.id, q).all();
+  const items = rows.results || [];
+  const out = [];
+  for (const r of items) {
+    const f = await friendRow(env, user.id, r.id);
+    let relation = 'none';
+    if (f && f.status === 'accepted') relation = 'friends';
+    else if (f) relation = f.requester_id === user.id ? 'outgoing' : 'incoming';
+    out.push({ ...shapeUser(r, user), relation });
+  }
+  return json({ items: out });
+}
+
+async function handleFriends(env, user) {
+  requireUser(user);
+  const incoming = await env.DB.prepare(
+    `SELECT f.id AS request_id, f.created_at, u.id, u.username, u.role, u.avatar, u.bio
+     FROM friendships f JOIN users u ON u.id = f.requester_id
+     WHERE f.addressee_id = ?1 AND f.status = 'pending'
+     ORDER BY f.created_at DESC`
+  ).bind(user.id).all();
+
+  const outgoing = await env.DB.prepare(
+    `SELECT f.id AS request_id, f.created_at, u.id, u.username, u.role, u.avatar, u.bio
+     FROM friendships f JOIN users u ON u.id = f.addressee_id
+     WHERE f.requester_id = ?1 AND f.status = 'pending'
+     ORDER BY f.created_at DESC`
+  ).bind(user.id).all();
+
+  const friends = await env.DB.prepare(
+    `SELECT u.id, u.username, u.role, u.avatar, u.bio, u.created_at,
+       (SELECT COUNT(*) FROM messages m WHERE m.sender_id = u.id AND m.receiver_id = ?1 AND m.read_at = 0) AS unread,
+       (SELECT CASE WHEN m.content = '' THEN '［图片］' ELSE m.content END FROM messages m
+          WHERE (m.sender_id = ?1 AND m.receiver_id = u.id) OR (m.sender_id = u.id AND m.receiver_id = ?1)
+          ORDER BY m.id DESC LIMIT 1) AS last_msg,
+       (SELECT m.created_at FROM messages m
+          WHERE (m.sender_id = ?1 AND m.receiver_id = u.id) OR (m.sender_id = u.id AND m.receiver_id = ?1)
+          ORDER BY m.id DESC LIMIT 1) AS last_at
+     FROM friendships f
+     JOIN users u ON u.id = CASE WHEN f.requester_id = ?1 THEN f.addressee_id ELSE f.requester_id END
+     WHERE f.status = 'accepted' AND (f.requester_id = ?1 OR f.addressee_id = ?1)
+     ORDER BY COALESCE(last_at, 0) DESC, u.username ASC`
+  ).bind(user.id).all();
+
+  return json({
+    incoming: incoming.results || [],
+    outgoing: outgoing.results || [],
+    friends: friends.results || []
+  });
+}
+
+async function handleFriendRequest(request, env, user) {
+  requireUser(user);
+  const body = await request.json().catch(() => ({}));
+  const targetId = parseInt(body.userId, 10);
+  if (!targetId) throw new HttpError('缺少用户编号');
+  if (targetId === user.id) throw new HttpError('不能添加自己为好友');
+  checkRate(rateKey('friend', String(user.id)), 20, 3600);
+
+  const target = await env.DB.prepare('SELECT id, username, banned FROM users WHERE id = ?1').bind(targetId).first();
+  if (!target) throw new HttpError('用户不存在', 404);
+  if (target.banned) throw new HttpError('该账号已被封禁，无法添加好友', 403);
+
+  const existing = await friendRow(env, user.id, targetId);
+  if (existing) {
+    if (existing.status === 'accepted') throw new HttpError('对方已经是你的好友');
+    if (existing.requester_id === user.id) throw new HttpError('好友申请已发送，等待对方处理');
+    throw new HttpError('对方已向你发送好友申请，去「好友」页处理吧');
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare(
+    'INSERT INTO friendships (requester_id, addressee_id, status, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)'
+  ).bind(user.id, targetId, 'pending', now).run();
+  return json({ ok: true });
+}
+
+async function handleFriendRespond(request, env, user) {
+  requireUser(user);
+  const body = await request.json().catch(() => ({}));
+  const requestId = parseInt(body.requestId, 10);
+  const accept = body.action === 'accept';
+  if (!requestId) throw new HttpError('缺少申请编号');
+
+  const row = await env.DB.prepare('SELECT * FROM friendships WHERE id = ?1').bind(requestId).first();
+  if (!row) throw new HttpError('该申请已失效', 404);
+  if (row.addressee_id !== user.id) throw new HttpError('无权处理该申请', 403);
+
+  const now = Math.floor(Date.now() / 1000);
+  if (accept) {
+    await env.DB.prepare("UPDATE friendships SET status = 'accepted', updated_at = ?1 WHERE id = ?2")
+      .bind(now, requestId).run();
+  } else {
+    await env.DB.prepare('DELETE FROM friendships WHERE id = ?1').bind(requestId).run();
+  }
+  return json({ ok: true, accepted: accept });
+}
+
+async function handleFriendRemove(request, env, user) {
+  requireUser(user);
+  const body = await request.json().catch(() => ({}));
+  const targetId = parseInt(body.userId, 10);
+  if (!targetId) throw new HttpError('缺少用户编号');
+  await env.DB.prepare(
+    `DELETE FROM friendships
+     WHERE (requester_id = ?1 AND addressee_id = ?2) OR (requester_id = ?2 AND addressee_id = ?1)`
+  ).bind(user.id, targetId).run();
+  return json({ ok: true });
+}
+
+async function handleDm(url, env, user) {
+  requireUser(user);
+  const withId = parseInt(url.searchParams.get('with') || '0', 10);
+  if (!withId) throw new HttpError('缺少聊天对象');
+  if (withId === user.id) throw new HttpError('不能和自己私聊');
+  const after = parseInt(url.searchParams.get('after') || '0', 10) || 0;
+  await requireFriend(env, user.id, withId);
+
+  const other = await env.DB.prepare('SELECT id, username, role, avatar, bio, banned FROM users WHERE id = ?1')
+    .bind(withId).first();
+  if (!other) throw new HttpError('用户不存在', 404);
+
+  const pair = `((m.sender_id = ?1 AND m.receiver_id = ?2) OR (m.sender_id = ?2 AND m.receiver_id = ?1))`;
+  let rows;
+  if (after > 0) {
+    rows = await env.DB.prepare(
+      `SELECT m.id, m.sender_id, m.receiver_id, m.content, m.image, m.created_at, m.read_at
+       FROM messages m WHERE ${pair} AND m.id > ?3 ORDER BY m.id ASC LIMIT 100`
+    ).bind(user.id, withId, after).all();
+  } else {
+    rows = await env.DB.prepare(
+      `SELECT m.id, m.sender_id, m.receiver_id, m.content, m.image, m.created_at, m.read_at
+       FROM messages m WHERE ${pair} ORDER BY m.id DESC LIMIT 100`
+    ).bind(user.id, withId).all();
+    rows.results = (rows.results || []).slice().reverse();
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare('UPDATE messages SET read_at = ?1 WHERE sender_id = ?2 AND receiver_id = ?3 AND read_at = 0')
+    .bind(now, withId, user.id).run();
+
+  return json({
+    user: { id: other.id, username: other.username, role: other.role, avatar: other.avatar || '', bio: other.bio || '' },
+    items: rows.results || []
+  });
+}
+
+async function handleDmSend(request, env, user) {
+  requireUser(user);
+  const body = await request.json().catch(() => ({}));
+  const to = parseInt(body.to, 10);
+  if (!to) throw new HttpError('缺少聊天对象');
+  if (to === user.id) throw new HttpError('不能给自己发私信');
+  await requireFriend(env, user.id, to);
+  checkRate(rateKey('dm', String(user.id)), 15, 30);
+
+  const target = await env.DB.prepare('SELECT id, banned FROM users WHERE id = ?1').bind(to).first();
+  if (!target) throw new HttpError('用户不存在', 404);
+  if (target.banned) throw new HttpError('对方账号已被封禁', 403);
+
+  const image = cleanImage(body.image, 140000);
+  let content = '';
+  if (typeof body.content === 'string') {
+    const text = body.content.replace(/\r\n/g, '\n').trim();
+    if (text.length > 500) throw new HttpError('内容超出长度限制（最多 500 字）');
+    content = text;
+  }
+  if (!content && !image) throw new HttpError('消息不能为空');
+
+  const now = Math.floor(Date.now() / 1000);
+  const res = await env.DB.prepare(
+    'INSERT INTO messages (sender_id, receiver_id, content, image, created_at, read_at) VALUES (?1, ?2, ?3, ?4, ?5, 0)'
+  ).bind(user.id, to, content, image, now).run();
+  return json({ ok: true, id: res.meta.last_row_id, created_at: now });
+}
+
+async function handleUserPosts(url, env, user) {
+  requireUser(user);
+  const key = url.searchParams.get('u');
+  const target = key ? await findUser(env, key, user) : user;
+  const rows = await env.DB.prepare(
+    `SELECT t.id, t.title, t.created_at, t.updated_at, t.reply_count, t.views, t.pinned, t.locked,
+            c.name AS cat_name, c.slug AS cat_slug
+     FROM threads t JOIN categories c ON c.id = t.category_id
+     WHERE t.user_id = ?1 ORDER BY t.created_at DESC LIMIT 30`
+  ).bind(target.id).all();
+  return json({ items: rows.results || [] });
+}
+
+async function handleAdminUsers(url, env, user) {
+  requireUser(user);
+  if (user.role !== 'admin') throw new HttpError('只有管理员可以查看用户列表', 403);
+  const q = (url.searchParams.get('q') || '').trim().slice(0, 20);
+  const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10) || 1);
+  const size = 30;
+  const clause = q ? 'WHERE username LIKE ?1 OR email LIKE ?1' : '';
+  const total = await env.DB.prepare(`SELECT COUNT(*) AS n FROM users ${clause}`)
+    .bind(...(q ? [`%${q}%`] : [])).first();
+  const rows = await env.DB.prepare(
+    `SELECT id, username, email, role, bio, created_at, banned, banned_reason, banned_at,
+       (SELECT COUNT(*) FROM threads t WHERE t.user_id = users.id) AS thread_count,
+       (SELECT COUNT(*) FROM replies r WHERE r.user_id = users.id) AS reply_count
+     FROM users ${clause}
+     ORDER BY banned DESC, id DESC
+     LIMIT ? OFFSET ?`
+  ).bind(...(q ? [`%${q}%`] : []), size, (page - 1) * size).all();
+  return json({ items: rows.results || [], total: total ? total.n : 0, page, size });
+}
+
+async function handleAdminBan(request, env, user) {
+  requireUser(user);
+  if (user.role !== 'admin') throw new HttpError('只有管理员可以封禁账号', 403);
+  const body = await request.json().catch(() => ({}));
+  const targetId = parseInt(body.userId, 10);
+  if (!targetId) throw new HttpError('缺少用户编号');
+  if (targetId === user.id) throw new HttpError('不能封禁自己');
+
+  const target = await env.DB.prepare('SELECT id, role FROM users WHERE id = ?1').bind(targetId).first();
+  if (!target) throw new HttpError('用户不存在', 404);
+  if (target.role === 'admin') throw new HttpError('不能封禁管理员账号', 403);
+
+  const reason = String(body.reason || '').trim().slice(0, 100) || '违反社区规则';
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.batch([
+    env.DB.prepare('UPDATE users SET banned = 1, banned_reason = ?1, banned_at = ?2 WHERE id = ?3')
+      .bind(reason, now, targetId),
+    env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(targetId)
+  ]);
+  return json({ ok: true });
+}
+
+async function handleAdminUnban(request, env, user) {
+  requireUser(user);
+  if (user.role !== 'admin') throw new HttpError('只有管理员可以解封账号', 403);
+  const body = await request.json().catch(() => ({}));
+  const targetId = parseInt(body.userId, 10);
+  if (!targetId) throw new HttpError('缺少用户编号');
+  await env.DB.prepare("UPDATE users SET banned = 0, banned_reason = '', banned_at = 0 WHERE id = ?1")
+    .bind(targetId).run();
+  return json({ ok: true });
 }
 
 export async function onRequest(context) {
@@ -476,7 +847,69 @@ export async function onRequest(context) {
         return await handleLogout(request, env);
 
       case 'me':
-        return json({ user: user ? { id: user.id, username: user.username, role: user.role } : null });
+        return json({
+          user: user ? {
+            id: user.id,
+            username: user.username,
+            role: user.role,
+            avatar: user.avatar || '',
+            bio: user.bio || '',
+            banned: user.banned ? 1 : 0,
+            banned_reason: user.banned_reason || ''
+          } : null
+        });
+
+      case 'profile':
+        if (method !== 'GET') return fail('不支持的请求方法', 405);
+        return await handleProfile(url, env, user);
+
+      case 'profile/update':
+        if (method !== 'POST') return fail('不支持的请求方法', 405);
+        return await handleProfileUpdate(request, env, user);
+
+      case 'users':
+        if (method !== 'GET') return fail('不支持的请求方法', 405);
+        return await handleUserSearch(url, env, user);
+
+      case 'posts':
+        if (method !== 'GET') return fail('不支持的请求方法', 405);
+        return await handleUserPosts(url, env, user);
+
+      case 'friends':
+        if (method !== 'GET') return fail('不支持的请求方法', 405);
+        return await handleFriends(env, user);
+
+      case 'friend/request':
+        if (method !== 'POST') return fail('不支持的请求方法', 405);
+        return await handleFriendRequest(request, env, user);
+
+      case 'friend/respond':
+        if (method !== 'POST') return fail('不支持的请求方法', 405);
+        return await handleFriendRespond(request, env, user);
+
+      case 'friend/remove':
+        if (method !== 'POST') return fail('不支持的请求方法', 405);
+        return await handleFriendRemove(request, env, user);
+
+      case 'dm':
+        if (method !== 'GET') return fail('不支持的请求方法', 405);
+        return await handleDm(url, env, user);
+
+      case 'dm/send':
+        if (method !== 'POST') return fail('不支持的请求方法', 405);
+        return await handleDmSend(request, env, user);
+
+      case 'admin/users':
+        if (method !== 'GET') return fail('不支持的请求方法', 405);
+        return await handleAdminUsers(url, env, user);
+
+      case 'admin/ban':
+        if (method !== 'POST') return fail('不支持的请求方法', 405);
+        return await handleAdminBan(request, env, user);
+
+      case 'admin/unban':
+        if (method !== 'POST') return fail('不支持的请求方法', 405);
+        return await handleAdminUnban(request, env, user);
 
       case 'admin':
         if (method !== 'POST') return fail('不支持的请求方法', 405);

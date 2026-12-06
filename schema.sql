@@ -1,19 +1,29 @@
--- 福州鳌峰学校 · 校园论坛 D1 数据库结构
--- 在 Cloudflare 控制台 → D1 → 你的数据库 → Console 里执行本文件全部语句
+-- 福州鳌峰学校 · 校园论坛 D1 数据库结构（含个人主页 / 好友 / 私聊 / 封禁）
+-- 全新部署：在 Cloudflare 控制台 → D1 → 你的数据库 → Console 里执行本文件全部语句
+-- 已有数据的库请勿执行本文件（会清空表），改用 schema-social.sql 增量升级
 
+DROP TABLE IF EXISTS messages;
+DROP TABLE IF EXISTS friendships;
 DROP TABLE IF EXISTS likes;
 DROP TABLE IF EXISTS replies;
 DROP TABLE IF EXISTS threads;
 DROP TABLE IF EXISTS sessions;
+DROP TABLE IF EXISTS email_codes;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS categories;
 
 CREATE TABLE users (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   username      TEXT NOT NULL UNIQUE,
+  email         TEXT NOT NULL UNIQUE,
   pass          TEXT NOT NULL,
   salt          TEXT NOT NULL,
   role          TEXT NOT NULL DEFAULT 'user',
+  avatar        TEXT NOT NULL DEFAULT '',
+  bio           TEXT NOT NULL DEFAULT '',
+  banned        INTEGER NOT NULL DEFAULT 0,
+  banned_reason TEXT NOT NULL DEFAULT '',
+  banned_at     INTEGER NOT NULL DEFAULT 0,
   created_at    INTEGER NOT NULL DEFAULT 0,
   last_post_at  INTEGER NOT NULL DEFAULT 0,
   last_reply_at INTEGER NOT NULL DEFAULT 0
@@ -66,6 +76,32 @@ CREATE TABLE likes (
   user_id    INTEGER NOT NULL,
   UNIQUE(thread_id, user_id)
 );
+
+-- 好友关系：一行代表一对用户，status = pending（待处理）/ accepted（已是好友）
+CREATE TABLE friendships (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  requester_id INTEGER NOT NULL,
+  addressee_id INTEGER NOT NULL,
+  status       TEXT NOT NULL DEFAULT 'pending',
+  created_at   INTEGER NOT NULL DEFAULT 0,
+  updated_at   INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(requester_id, addressee_id)
+);
+CREATE INDEX idx_friendship_pair ON friendships(requester_id, addressee_id);
+CREATE INDEX idx_friendship_to ON friendships(addressee_id, status);
+
+-- 私聊消息：仅好友之间可发
+CREATE TABLE messages (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  sender_id   INTEGER NOT NULL,
+  receiver_id INTEGER NOT NULL,
+  content     TEXT NOT NULL DEFAULT '',
+  image       TEXT NOT NULL DEFAULT '',
+  created_at  INTEGER NOT NULL,
+  read_at     INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_messages_pair ON messages(sender_id, receiver_id, id);
+CREATE INDEX idx_messages_inbox ON messages(receiver_id, read_at);
 
 INSERT INTO categories (id, slug, name, description, sort) VALUES
   (1, 'notices',    '公告通知', '学校通知、活动安排、重要事项发布（仅管理员可发）', 1),
