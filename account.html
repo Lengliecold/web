@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>账号安全 · 福州鳌峰学校</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{--navy:#0b2545;--ink:#1d2733;--muted:#6b7785;--line:#d9d4c7;--cream:#f4f1e9;--blue:#1b4f8a;--danger:#a33}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.6}
+a{color:var(--blue);text-decoration:none}
+.nav{background:#fff;border-bottom:1px solid var(--line)}
+.nav-in{max-width:1080px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:var(--navy);font-weight:700;letter-spacing:2px}
+.brand img{width:30px;height:30px;border-radius:50%}
+.nav-links{margin-left:auto;display:flex;align-items:center;gap:22px;font-size:14px}
+.nav-links a{color:var(--ink)}
+.hero{background:var(--navy);color:#fff;padding:46px 24px}
+.hero-in{max-width:1080px;margin:0 auto}
+.hero small{letter-spacing:6px;opacity:.65;font-size:12px}
+.hero h1{margin:10px 0 6px;font-size:34px;font-family:Georgia,"Songti SC",serif;letter-spacing:2px}
+.hero p{margin:0;opacity:.75;font-size:14px}
+.wrap{max-width:1080px;margin:0 auto;padding:36px 24px 60px}
+.card{background:#fff;border:1px solid var(--line);padding:26px;margin-bottom:20px}
+.card h2{margin:0 0 6px;font-size:18px;color:var(--navy)}
+.card p.hint{margin:0 0 18px;font-size:13px;color:var(--muted)}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;margin-bottom:6px;color:var(--muted)}
+.field input{width:100%;padding:10px 12px;border:1px solid var(--line);background:#fbfaf6;font-size:14px;color:var(--ink)}
+.field input:focus{outline:none;border-color:var(--navy);background:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 20px;background:var(--navy);color:#fff;border:1px solid var(--navy);font-size:14px;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.ghost{background:#fff;color:var(--navy)}
+.btn.small{padding:6px 12px;font-size:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.gate{background:#fff;border:1px solid var(--line);padding:40px;text-align:center}
+.list{margin-top:16px;border-top:1px solid var(--line)}
+.user{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.user b{color:var(--navy)}
+.user .meta{color:var(--muted);font-size:12px}
+.user .ops{margin-left:auto}
+.badge{display:inline-block;padding:1px 7px;font-size:11px;border:1px solid var(--line);color:var(--muted)}
+.badge.admin{color:var(--navy);border-color:var(--navy)}
+.badge.banned{background:var(--danger);border-color:var(--danger);color:#fff}
+.toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+footer{border-top:1px solid var(--line);padding:22px 24px;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:640px){.hero h1{font-size:26px}.card{padding:20px}.user{flex-wrap:wrap}.user .ops{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<header class="nav"><div class="nav-in">
+  <a class="brand" href="/"><img src="/1.webp" alt="校徽">福州鳌峰学校</a>
+  <nav class="nav-links">
+    <a href="/">首页</a><a href="/forum">校园论坛</a><a href="/profile">个人主页</a><a href="/account" style="color:var(--navy);font-weight:600">账号安全</a>
+    <span id="navUser"></span>
+  </nav>
+</div></header>
+<section class="hero"><div class="hero-in">
+  <small>ACCOUNT SECURITY · 鳌峰</small>
+  <h1>账号安全</h1>
+  <p>修改自己的密码；管理员可为忘记密码的同学重置临时密码。</p>
+</div></section>
+<main class="wrap">
+  <div class="gate" id="gate" hidden>
+    <p style="font-size:16px;margin:0 0 16px">请先登录后再管理密码</p>
+    <a class="btn" href="/profile">去登录</a>
+  </div>
+  <div id="content" hidden>
+    <section class="card">
+      <h2>修改密码</h2>
+      <p class="hint">修改后旧密码立即失效，其他设备上的登录会被退出。</p>
+      <form id="pwForm" autocomplete="off">
+        <div class="field"><label for="oldPw">当前密码</label><input id="oldPw" type="password" autocomplete="current-password" required></div>
+        <div class="field"><label for="newPw">新密码（6–32 位）</label><input id="newPw" type="password" minlength="6" maxlength="32" autocomplete="new-password" required></div>
+        <div class="field"><label for="newPw2">确认新密码</label><input id="newPw2" type="password" minlength="6" maxlength="32" autocomplete="new-password" required></div>
+        <button class="btn" id="pwSubmit" type="submit">保存新密码</button>
+        <div class="note" id="pwNote"></div>
+      </form>
+    </section>
+    <section class="card" id="adminCard" hidden>
+      <h2>管理员 · 重置密码</h2>
+      <p class="hint">把指定用户的密码重置为 <b>000000</b>，同时退出该用户所有登录。不能重置管理员账号。</p>
+      <div class="row"><input id="searchQ" placeholder="输入用户名搜索" style="flex:1;min-width:200px;padding:10px 12px;border:1px solid var(--line);background:#fbfaf6"><button class="btn ghost" id="searchBtn" type="button">搜索</button></div>
+      <div class="list" id="userList"></div>
+      <div class="note">重置后请让对方尽快用临时密码登录，并在此页改成自己的密码。</div>
+    </section>
+  </div>
+</main>
+<footer>© 2026 福州鳌峰学校 版权所有</footer>
+<div class="toast" id="toast"></div>
+<script>
+var $=function(id){return document.getElementById(id)};
+var toastTimer=0;
+function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show')},2200)}
+function api(path,opt){return fetch('/api/'+path,Object.assign({credentials:'same-origin',headers:{'Content-Type':'application/json'}},opt||{})).then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok)throw new Error(d.error||('请求失败 '+r.status));return d})})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var state={user:null};
+function renderUser(){
+  var u=state.user;
+  $('navUser').innerHTML=u?'<a href="/profile" style="font-weight:600;color:var(--navy)">'+esc(u.username)+'</a>':'<a href="/profile">登录 / 注册</a>';
+}
+api('me').then(function(d){
+  state.user=d.user;
+  if(!state.user){$('gate').hidden=false;renderUser();return}
+  $('content').hidden=false;renderUser();
+  if(state.user.role==='admin')$('adminCard').hidden=false;
+}).catch(function(){$('gate').hidden=false;renderUser()});
+$('pwForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var oldPw=$('oldPw').value,newPw=$('newPw').value,newPw2=$('newPw2').value,note=$('pwNote');
+  note.textContent='';
+  if(newPw!==newPw2){note.textContent='两次输入的新密码不一致';return}
+  if(newPw.length<6||newPw.length>32){note.textContent='新密码需 6–32 位';return}
+  var btn=$('pwSubmit');btn.disabled=true;
+  api('password',{method:'POST',body:JSON.stringify({oldPassword:oldPw,newPassword:newPw})}).then(function(){
+    $('pwForm').reset();toast('密码已修改');
+  }).catch(function(err){note.textContent=err.message}).finally(function(){btn.disabled=false});
+});
+function renderUsers(items){
+  if(!items||!items.length){$('userList').innerHTML='<div class="note" style="padding:14px 0">没有匹配的用户</div>';return}
+  $('userList').innerHTML=items.map(function(u){
+    var badge=u.role==='admin'?'<span class="badge admin">管理员</span>':'';
+    var banned=u.banned?'<span class="badge banned">已封禁</span>':'';
+    var ops=u.role==='admin'?'<span class="meta">管理员账号不可重置</span>':'<button class="btn small" data-reset="'+u.id+'" data-name="'+esc(u.username)+'">重置为 000000</button>';
+    return '<div class="user"><b>'+esc(u.username)+'</b>'+badge+banned+'<span class="ops">'+ops+'</span></div>';
+  }).join('');
+  Array.prototype.forEach.call($('userList').querySelectorAll('[data-reset]'),function(b){
+    b.addEventListener('click',function(){
+      var name=b.getAttribute('data-name');
+      if(!confirm('确定把「'+name+'」的密码重置为 000000 吗？该用户会被立即退出登录。'))return;
+      b.disabled=true;
+      api('admin/reset-password',{method:'POST',body:JSON.stringify({userId:parseInt(b.getAttribute('data-reset'),10)})}).then(function(){
+        toast('已重置 '+name+' 的密码为 000000');
+      }).catch(function(err){alert(err.message);b.disabled=false});
+    });
+  });
+}
+function searchUsers(){
+  var q=$('searchQ').value.trim();
+  if(!q){$('userList').innerHTML='<div class="note" style="padding:14px 0">输入用户名后再搜索</div>';return}
+  $('searchBtn').disabled=true;
+  api('users?q='+encodeURIComponent(q)).then(function(d){renderUsers(d.items)}).catch(function(err){$('userList').innerHTML='<div class="note" style="padding:14px 0">'+esc(err.message)+'</div>'}).finally(function(){$('searchBtn').disabled=false});
+}
+$('searchBtn').addEventListener('click',searchUsers);
+$('searchQ').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();searchUsers()}});
+</script>
+</body>
+</html>
