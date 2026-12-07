@@ -1,4 +1,9 @@
-const BLOCKED = /^\/(?:README\.md|(?:schema(?:-[a-z]+)?|upgrade-all)\.sql|public\/)/i;
+function blockedPath(pathname) {
+  let p = pathname;
+  try { p = decodeURIComponent(p); } catch (e) {}
+  if (/^\/(?:README\.md|(?:schema(?:-[a-z]+)?|upgrade-all)\.sql|public\/|functions\/)/i.test(p)) return true;
+  return /^\/\[\[path\]\]\.js$/i.test(p);
+}
 
 class AccountLink {
   element(el) {
@@ -9,7 +14,7 @@ class AccountLink {
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);
-  if (BLOCKED.test(url.pathname)) {
+  if (blockedPath(url.pathname)) {
     return new Response('Not Found', {
       status: 404,
       headers: { 'content-type': 'text/plain; charset=utf-8', 'x-robots-tag': 'noindex' }
