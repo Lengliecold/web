@@ -2,7 +2,8 @@ const BLOCKED = /^\/(?:README\.md|(?:schema(?:-[a-z]+)?|upgrade-all)\.sql|public
 
 class AccountLink {
   element(el) {
-    el.after('<a href="/account">账号安全</a>', { html: true });
+    const cls = (el.getAttribute('class') || '').split(' ').filter(c => c && c !== 'active').join(' ');
+    el.after('<a' + (cls ? ' class="' + cls + '"' : '') + ' href="/account">账号安全</a>', { html: true });
   }
 }
 
@@ -18,5 +19,8 @@ export async function onRequest(context) {
   const type = res.headers.get('content-type') || '';
   if (!type.includes('text/html')) return res;
   if (url.pathname === '/account' || url.pathname === '/account.html') return res;
-  return new HTMLRewriter().on('a[href="/profile"]', new AccountLink()).transform(res);
+  return new HTMLRewriter()
+    .on('a.nav-link[href="/profile.html"]', new AccountLink())
+    .on('a.nav-item[href="/profile.html"]', new AccountLink())
+    .transform(res);
 }
