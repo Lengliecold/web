@@ -25,6 +25,8 @@ a{color:var(--blue);text-decoration:none}
 .card{background:#fff;border:1px solid var(--line);padding:26px;margin-bottom:20px}
 .card h2{margin:0 0 6px;font-size:18px;color:var(--navy)}
 .card p.hint{margin:0 0 18px;font-size:13px;color:var(--muted)}
+.card.danger{border-color:var(--danger)}
+.card.danger h2{color:var(--danger)}
 .field{margin-bottom:14px}
 .field label{display:block;font-size:13px;margin-bottom:6px;color:var(--muted)}
 .field input{width:100%;padding:10px 12px;border:1px solid var(--line);background:#fbfaf6;font-size:14px;color:var(--ink)}
@@ -96,6 +98,13 @@ footer{border-top:1px solid var(--line);padding:22px 24px;text-align:center;colo
       <div class="list" id="superList"></div>
       <div class="note">封禁为长期处置，冻结适合临时停用，两者都可以在下方「解封」恢复。</div>
     </section>
+    <section class="card danger" id="dangerCard" hidden>
+      <h2>注销账号</h2>
+      <p class="hint">注销后用户名变为「已注销用户…」，邮箱、简介、头像清空，账号无法再登录。发过的帖子与私聊保留，但不再显示你的名字。此操作不可撤销。</p>
+      <div class="field"><label for="delPw">输入当前密码确认</label><input id="delPw" type="password" autocomplete="current-password"></div>
+      <button class="btn warn" id="delBtn" type="button">注销我的账号</button>
+      <div class="note" id="delNote"></div>
+    </section>
   </div>
 </main>
 <footer>© 2026 福州鳌峰学校 版权所有</footer>
@@ -117,6 +126,7 @@ api('me').then(function(d){
   $('content').hidden=false;renderUser();
   if(state.user.role==='admin')$('adminCard').hidden=false;
   if(superAllowed()){$('superCard').hidden=false;loadSuper('')}
+  if(state.user.role!=='admin')$('dangerCard').hidden=false;
 }).catch(function(){$('gate').hidden=false;renderUser()});
 $('pwForm').addEventListener('submit',function(e){
   e.preventDefault();
@@ -211,6 +221,18 @@ function loadSuper(q){
     .catch(function(err){$('superList').innerHTML='<div class="note" style="padding:14px 0">'+esc(err.message)+'</div>'})
     .finally(function(){$('superSearch').disabled=false});
 }
+$('delBtn').addEventListener('click',function(){
+  var pw=$('delPw').value,note=$('delNote'),btn=$('delBtn');
+  note.textContent='';
+  if(!pw){note.textContent='请输入当前密码';return}
+  if(!confirm('确定注销当前账号吗？注销后无法登录，也无法恢复。'))return;
+  if(!confirm('再确认一次：注销后用户名、头像、简介会被清空，帖子保留但显示为已注销用户。'))return;
+  btn.disabled=true;
+  api('account-delete',{method:'POST',body:JSON.stringify({password:pw})}).then(function(){
+    alert('账号已注销，感谢你曾经来过。');
+    location.href='/forum';
+  }).catch(function(err){note.textContent=err.message;btn.disabled=false});
+});
 $('superSearch').addEventListener('click',function(){loadSuper($('superQ').value.trim())});
 $('superQ').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();loadSuper($('superQ').value.trim())}});
 $('searchBtn').addEventListener('click',searchUsers);
