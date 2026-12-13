@@ -6,7 +6,7 @@
 <title>账号安全 · 福州鳌峰学校</title>
 <link rel="icon" href="/favicon.ico">
 <style>
-:root{--navy:#0b2545;--ink:#1d2733;--muted:#6b7785;--line:#d9d4c7;--cream:#f4f1e9;--blue:#1b4f8a;--danger:#a33}
+:root{--navy:#0b2545;--ink:#1d2733;--muted:#6b7785;--line:#d9d4c7;--cream:#f4f1e9;--blue:#1b4f8a;--danger:#a33;--ok:#2f6b48}
 *{box-sizing:border-box}
 body{margin:0;background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.6}
 a{color:var(--blue);text-decoration:none}
@@ -32,6 +32,8 @@ a{color:var(--blue);text-decoration:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 20px;background:var(--navy);color:#fff;border:1px solid var(--navy);font-size:14px;cursor:pointer}
 .btn:disabled{opacity:.55;cursor:default}
 .btn.ghost{background:#fff;color:var(--navy)}
+.btn.warn{background:var(--danger);border-color:var(--danger)}
+.btn.plain{background:#fff;color:var(--danger);border-color:var(--danger)}
 .btn.small{padding:6px 12px;font-size:12px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .note{font-size:12px;color:var(--muted);margin-top:8px}
@@ -87,6 +89,13 @@ footer{border-top:1px solid var(--line);padding:22px 24px;text-align:center;colo
       <div class="list" id="userList"></div>
       <div class="note">重置后请让对方尽快用临时密码登录，并在此页改成自己的密码。</div>
     </section>
+    <section class="card" id="superCard" hidden>
+      <h2>超级管理员 · 账号处置</h2>
+      <p class="hint">可封禁或冻结任意账号，包括其他管理员。冻结后对方无法登录，解封即恢复；封禁与冻结都会立即踢下线。</p>
+      <div class="row"><input id="superQ" placeholder="输入用户名搜索，留空显示全部" style="flex:1;min-width:200px;padding:10px 12px;border:1px solid var(--line);background:#fbfaf6"><button class="btn ghost" id="superSearch" type="button">搜索</button></div>
+      <div class="list" id="superList"></div>
+      <div class="note">封禁为长期处置，冻结适合临时停用，两者都可以在下方「解封」恢复。</div>
+    </section>
   </div>
 </main>
 <footer>© 2026 福州鳌峰学校 版权所有</footer>
@@ -107,6 +116,7 @@ api('me').then(function(d){
   if(!state.user){$('gate').hidden=false;renderUser();return}
   $('content').hidden=false;renderUser();
   if(state.user.role==='admin')$('adminCard').hidden=false;
+  if(superAllowed()){$('superCard').hidden=false;loadSuper('')}
 }).catch(function(){$('gate').hidden=false;renderUser()});
 $('pwForm').addEventListener('submit',function(e){
   e.preventDefault();
@@ -144,6 +154,65 @@ function searchUsers(){
   $('searchBtn').disabled=true;
   api('users?q='+encodeURIComponent(q)).then(function(d){renderUsers(d.items)}).catch(function(err){$('userList').innerHTML='<div class="note" style="padding:14px 0">'+esc(err.message)+'</div>'}).finally(function(){$('searchBtn').disabled=false});
 }
+function superAllowed(){
+  var u=state.user;
+  if(!u)return false;
+  var name=String(u.username||'').toLowerCase();
+  return name==='lenglliecold'||name==='lengliecold';
+}
+function stateBadge(u){
+  if(!u.banned)return '<span class="badge">正常</span>';
+  return /冻结/.test(u.banned_reason||'')?'<span class="badge banned">已冻结</span>':'<span class="badge banned">已封禁</span>';
+}
+function renderSuper(items){
+  if(!items||!items.length){$('superList').innerHTML='<div class="note" style="padding:14px 0">没有匹配的账号</div>';return}
+  $('superList').innerHTML=items.map(function(u){
+    var role=u.role==='admin'?'<span class="badge admin">管理员</span>':'';
+    var ops=u.banned
+      ?'<button class="btn small ghost" data-unban="'+u.id+'" data-name="'+esc(u.username)+'">解封</button>'
+      :'<button class="btn small warn" data-ban="'+u.id+'" data-name="'+esc(u.username)+'">封禁</button><button class="btn small plain" data-freeze="'+u.id+'" data-name="'+esc(u.username)+'">冻结</button>';
+    return '<div class="user"><b>'+esc(u.username)+'</b>'+role+stateBadge(u)+'<span class="ops">'+ops+'</span></div>';
+  }).join('');
+  bindSuper();
+}
+function bindSuper(){
+  var box=$('superList');
+  function run(btn,label,fn){
+    btn.disabled=true;
+    fn().then(function(){toast((label)+'成功');loadSuper($('superQ').value.trim())})
+      .catch(function(err){alert(err.message);btn.disabled=false});
+  }
+  Array.prototype.forEach.call(box.querySelectorAll('[data-ban]'),function(b){
+    b.addEventListener('click',function(){
+      var name=b.getAttribute('data-name');
+      var reason=prompt('封禁「'+name+'」的理由（最多 100 字）','违反社区规则');
+      if(reason===null)return;
+      run(b,'封禁',function(){return api('admin/ban-admin',{method:'POST',body:JSON.stringify({userId:parseInt(b.getAttribute('data-ban'),10),mode:'ban',reason:reason})})});
+    });
+  });
+  Array.prototype.forEach.call(box.querySelectorAll('[data-freeze]'),function(b){
+    b.addEventListener('click',function(){
+      var name=b.getAttribute('data-name');
+      if(!confirm('确定冻结「'+name+'」吗？对方会立即被踢下线。'))return;
+      run(b,'冻结',function(){return api('admin/ban-admin',{method:'POST',body:JSON.stringify({userId:parseInt(b.getAttribute('data-freeze'),10),mode:'freeze'})})});
+    });
+  });
+  Array.prototype.forEach.call(box.querySelectorAll('[data-unban]'),function(b){
+    b.addEventListener('click',function(){
+      var name=b.getAttribute('data-name');
+      if(!confirm('确定解封「'+name+'」吗？'))return;
+      run(b,'解封',function(){return api('admin/unban',{method:'POST',body:JSON.stringify({userId:parseInt(b.getAttribute('data-unban'),10)})})});
+    });
+  });
+}
+function loadSuper(q){
+  $('superSearch').disabled=true;
+  api('admin/users'+(q?'?q='+encodeURIComponent(q):'')).then(function(d){renderSuper(d.items)})
+    .catch(function(err){$('superList').innerHTML='<div class="note" style="padding:14px 0">'+esc(err.message)+'</div>'})
+    .finally(function(){$('superSearch').disabled=false});
+}
+$('superSearch').addEventListener('click',function(){loadSuper($('superQ').value.trim())});
+$('superQ').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();loadSuper($('superQ').value.trim())}});
 $('searchBtn').addEventListener('click',searchUsers);
 $('searchQ').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();searchUsers()}});
 </script>
