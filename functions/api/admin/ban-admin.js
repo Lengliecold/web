@@ -1,5 +1,5 @@
 const COOKIE = 'af_sid';
-const DEFAULT_SUPER = 'lenglliecold,lengliecold';
+const DEFAULT_SUPER = 'lenglliecold';
 
 function parseCookies(request) {
   const raw = request.headers.get('Cookie') || '';
